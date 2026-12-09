@@ -134,6 +134,7 @@ $preguntes_actuals = !empty($oferta['preguntes']) ? json_decode($oferta['pregunt
             <a href="index.php" class="logo">Gestionar Oferta - Borsa de Treball</a>
             <nav>
                 <a href="empresa.php">← Tornar al Panell</a>
+                <?php include 'notificacions_widget.php'; ?>
                 <a href="logout.php">Sortir</a>
             </nav>
         </div>

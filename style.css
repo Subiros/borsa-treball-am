@@ -372,3 +372,136 @@ img.avatar-large {
     border-bottom: none;
     margin-bottom: 0;
 }
+
+/* Sistema de Notificacions (Campana + Pop-up) */
+.notif-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+.notif-bell-btn {
+    background: transparent !important;
+    border: none;
+    color: #ffffff;
+    padding: 4px 6px !important;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+}
+.notif-bell-btn:hover {
+    opacity: 0.85;
+}
+.notif-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    min-width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+}
+.notif-popup {
+    display: none;
+    position: absolute;
+    top: 38px;
+    right: 0;
+    width: 330px;
+    max-width: 90vw;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--brand);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    overflow: hidden;
+}
+.notif-popup.open {
+    display: block;
+}
+.notif-popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--brand-light);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+}
+.notif-mark-btn {
+    background: transparent !important;
+    color: var(--brand) !important;
+    padding: 0 !important;
+    font-size: 0.8rem !important;
+    text-decoration: underline;
+}
+.notif-popup-body {
+    max-height: 360px;
+    overflow-y: auto;
+}
+.notif-empty {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+.notif-item {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+}
+.notif-item.unread {
+    background: #f0f7ff;
+    border-left: 3px solid var(--brand);
+}
+.notif-title {
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+.notif-msg {
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 6px;
+}
+.notif-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+.notif-footer a {
+    color: var(--brand) !important;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* Paginació al perfil del candidat */
+.pagination {
+    display: flex;
+    gap: 6px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+}
+.page-link {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 0.88rem;
+}
+.page-link.active {
+    background: var(--brand);
+    color: #ffffff;
+    border-color: var(--brand);
+    font-weight: 600;
+}

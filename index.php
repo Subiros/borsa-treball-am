@@ -43,6 +43,7 @@ $ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             Perfil
                         </a>
                     <?php endif; ?>
+                    <?php include 'notificacions_widget.php'; ?>
                     <a href="logout.php">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
                 <?php else: ?>
                     <a href="auth.php">Accedir / Registrar-se</a>

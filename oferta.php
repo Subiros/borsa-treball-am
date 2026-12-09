@@ -64,6 +64,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
                     try {
                         $stmt = $pdo->prepare("INSERT INTO candidatures (oferta_id, candidat_id, cv_ruta, respostes) VALUES (?, ?, ?, ?)");
                         $stmt->execute([$oferta_id, $candidat_id, $ruta_desti, $respostes_json]);
+                        
+                        // Crear notificació per a l'empresa
+                        $nom_candidat = $_SESSION['nom'];
+                        $titol_notif = "Nova candidatura: " . $oferta['titol'];
+                        $text_notif = $nom_candidat . " s'ha inscrit a la teva oferta.";
+                        $enllac_notif = "veure_perfil.php?id=" . $candidat_id;
+
+                        $stmtNotif = $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)");
+                        $stmtNotif->execute([$oferta['empresa_id'], $titol_notif, $text_notif, $enllac_notif]);
+
                         $missatge = "T'has inscrit correctament a l'oferta!";
                     } catch (PDOException $e) {
                         $missatge = "Ja estàs inscrit en aquesta oferta.";

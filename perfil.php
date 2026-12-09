@@ -128,6 +128,31 @@ $usuari = $stmt->fetch(PDO::FETCH_ASSOC);
 $stmt = $pdo->prepare("SELECT * FROM experiencies WHERE candidat_id = ? ORDER BY actualment DESC, data_inici DESC");
 $stmt->execute([$candidat_id]);
 $experiencies = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// PAGINACIÓ DE LES MEVES CANDIDATURES (5 per pàgina)
+$per_pagina = 5;
+$pagina_actual = isset($_GET['pag']) && is_numeric($_GET['pag']) ? max(1, (int) $_GET['pag']) : 1;
+$offset = ($pagina_actual - 1) * $per_pagina;
+
+$stmtTotal = $pdo->prepare("SELECT COUNT(*) FROM candidatures WHERE candidat_id = ?");
+$stmtTotal->execute([$candidat_id]);
+$total_candidatures = (int) $stmtTotal->fetchColumn();
+$total_pagines = ceil($total_candidatures / $per_pagina);
+
+$stmtHist = $pdo->prepare("
+    SELECT c.data_inscripcio, c.cv_ruta, o.id AS oferta_id, o.titol, o.ubicacio, u.nom AS empresa_nom
+    FROM candidatures c
+    JOIN ofertes o ON c.oferta_id = o.id
+    JOIN usuaris u ON o.empresa_id = u.id
+    WHERE c.candidat_id = :cid
+    ORDER BY c.data_inscripcio DESC
+    LIMIT :limit OFFSET :offset
+");
+$stmtHist->bindValue(':cid', $candidat_id, PDO::PARAM_INT);
+$stmtHist->bindValue(':limit', $per_pagina, PDO::PARAM_INT);
+$stmtHist->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmtHist->execute();
+$historial = $stmtHist->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="ca">
@@ -154,6 +179,7 @@ $experiencies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     </svg>
                     El meu perfil
                 </a>
+                <?php include 'notificacions_widget.php'; ?>
                 <a href="logout.php">Sortir</a>
             </nav>
         </div>

@@ -87,6 +87,7 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <a href="index.php" class="logo">BorsaTreball.</a>
         <nav>
             <a href="index.php">Veure Web Pública</a>
+            <?php include 'notificacions_widget.php'; ?>
             <a href="logout.php">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
         </nav>
     </div>
