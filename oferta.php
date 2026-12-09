@@ -1,0 +1,217 @@
+<?php
+require 'config.php';
+
+if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$oferta_id = (int) $_GET['id'];
+$missatge = '';
+
+// Obtenir dades de l'oferta
+$stmt = $pdo->prepare("
+    SELECT o.*, u.nom AS empresa_nom 
+    FROM ofertes o 
+    JOIN usuaris u ON o.empresa_id = u.id 
+    WHERE o.id = ?
+");
+$stmt->execute([$oferta_id]);
+$oferta = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$oferta) {
+    header("Location: index.php");
+    exit;
+}
+
+$preguntes = !empty($oferta['preguntes']) ? json_decode($oferta['preguntes'], true) : [];
+$avui = date('Y-m-d');
+$tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
+
+// Processar inscripció del candidat
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
+    if ($tancada) {
+        $missatge = "El termini d'inscripció per a aquesta oferta ha finalitzat.";
+    } elseif (!isset($_SESSION['usuari_id']) || $_SESSION['rol'] !== 'candidat') {
+        $missatge = "Has d'iniciar sessió com a candidat per inscriure't.";
+    } else {
+        $candidat_id = $_SESSION['usuari_id'];
+
+        // Recollir i validar respostes a les preguntes
+        $respostes_arr = [];
+        $falten_respostes = false;
+        foreach ($preguntes as $idx => $p) {
+            $resp = trim($_POST['respostes'][$idx] ?? '');
+            if ($resp === '') {
+                $falten_respostes = true;
+            }
+            $respostes_arr[] = [
+                'pregunta' => $p['text'],
+                'resposta' => $resp
+            ];
+        }
+        $respostes_json = !empty($respostes_arr) ? json_encode($respostes_arr, JSON_UNESCAPED_UNICODE) : null;
+
+        if ($falten_respostes) {
+            $missatge = "Si us plau, respon totes les preguntes de l'oferta.";
+        } elseif (isset($_FILES['cv']) && $_FILES['cv']['error'] === 0) {
+            $ext = strtolower(pathinfo($_FILES['cv']['name'], PATHINFO_EXTENSION));
+            if ($ext === 'pdf') {
+                $nom_arxiu = 'cv_' . $candidat_id . '_' . $oferta_id . '_' . time() . '.pdf';
+                $ruta_desti = 'uploads/' . $nom_arxiu;
+
+                if (move_uploaded_file($_FILES['cv']['tmp_name'], $ruta_desti)) {
+                    try {
+                        $stmt = $pdo->prepare("INSERT INTO candidatures (oferta_id, candidat_id, cv_ruta, respostes) VALUES (?, ?, ?, ?)");
+                        $stmt->execute([$oferta_id, $candidat_id, $ruta_desti, $respostes_json]);
+                        $missatge = "T'has inscrit correctament a l'oferta!";
+                    } catch (PDOException $e) {
+                        $missatge = "Ja estàs inscrit en aquesta oferta.";
+                    }
+                } else {
+                    $missatge = "Error al guardar l'arxiu. Comprova que la carpeta 'uploads' existeix.";
+                }
+            } else {
+                $missatge = "El CV ha de ser obligatòriament en format PDF.";
+            }
+        } else {
+            $missatge = "Si us plau, adjunta el teu CV en PDF.";
+        }
+    }
+}
+
+// Comptar inscrits actuals
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM candidatures WHERE oferta_id = ?");
+$stmt->execute([$oferta_id]);
+$total_inscrits = $stmt->fetchColumn();
+
+// Comprovar si el candidat connectat ja hi està inscrit
+$ja_inscrit = false;
+if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
+    $stmt = $pdo->prepare("SELECT id FROM candidatures WHERE oferta_id = ? AND candidat_id = ?");
+    $stmt->execute([$oferta_id, $_SESSION['usuari_id']]);
+    $ja_inscrit = (bool) $stmt->fetch();
+}
+?>
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= htmlspecialchars($oferta['titol']) ?> - Borsa de Treball</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="container">
+            <a href="index.php" class="logo">BorsaTreball.</a>
+            <nav>
+                <a href="index.php">← Tornar a les ofertes</a>
+                <?php if (isset($_SESSION['usuari_id'])): ?>
+                    <?php if ($_SESSION['rol'] === 'empresa'): ?>
+                        <a href="empresa.php">Panell Empresa</a>
+                    <?php endif; ?>
+                    <a href="logout.php">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
+                <?php else: ?>
+                    <a href="auth.php">Accedir</a>
+                <?php endif; ?>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <?php if ($missatge): ?>
+            <div class="alert"><?= htmlspecialchars($missatge) ?></div>
+        <?php endif; ?>
+
+        <div class="card">
+            <div
+                style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                <div>
+                    <h1><?= htmlspecialchars($oferta['titol']) ?></h1>
+                    <p class="subtitle" style="margin-bottom: 0;">
+                        Publicada per <strong><?= htmlspecialchars($oferta['empresa_nom']) ?></strong> ·
+                        <?= $total_inscrits ?> <?= $total_inscrits == 1 ? 'inscrit' : 'inscrits' ?>
+                    </p>
+                </div>
+                <?php if ($tancada): ?>
+                    <span class="badge badge-closed">Inscripció tancada</span>
+                <?php else: ?>
+                    <span class="badge badge-open">Oferta oberta</span>
+                <?php endif; ?>
+            </div>
+
+            <!-- Dades estructurades de l'oferta -->
+            <div class="oferta-meta-grid">
+                <div class="meta-item">
+                    <strong>Ubicació</strong>
+                    <span><?= htmlspecialchars($oferta['ubicacio']) ?></span>
+                </div>
+                <div class="meta-item">
+                    <strong>Sou</strong>
+                    <span><?= !empty($oferta['sou']) ? htmlspecialchars($oferta['sou']) : 'No especificat' ?></span>
+                </div>
+                <div class="meta-item">
+                    <strong>Horari</strong>
+                    <span><?= !empty($oferta['horari']) ? htmlspecialchars($oferta['horari']) : 'No especificat' ?></span>
+                </div>
+                <div class="meta-item">
+                    <strong>Tancament inscripció</strong>
+                    <span><?= !empty($oferta['data_tancament']) ? date('d/m/Y', strtotime($oferta['data_tancament'])) : 'Sense data límit' ?></span>
+                </div>
+            </div>
+
+            <!-- Descripció completa -->
+            <h3 style="margin-top: 24px;">Descripció del lloc</h3>
+            <p style="margin-bottom: 28px; white-space: pre-line;"><?= htmlspecialchars($oferta['descripcio']) ?></p>
+
+            <!-- Bloc d'inscripció -->
+            <div style="border-top: 1px solid var(--border); padding-top: 20px;">
+                <?php if ($tancada): ?>
+                    <p style="color: #991b1b; font-weight: 500;">Aquesta oferta ja no admet noves candidatures (termini
+                        finalitzat el <?= date('d/m/Y', strtotime($oferta['data_tancament'])) ?>).</p>
+                <?php elseif (!isset($_SESSION['usuari_id'])): ?>
+                    <p class="subtitle">Vols optar a aquest lloc de treball?</p>
+                    <a href="auth.php" class="btn">Inicia sessió o registra't per inscriure't</a>
+                <?php elseif ($_SESSION['rol'] === 'candidat'): ?>
+                    <?php if ($ja_inscrit): ?>
+                        <p style="color: #166534; font-weight: 600;">✓ Ja t'has inscrit correctament en aquesta oferta.</p>
+                    <?php else: ?>
+                        <h3>Inscriu-te a aquesta oferta</h3>
+                        <form method="POST" enctype="multipart/form-data" style="margin-top: 12px;">
+
+                            <!-- Preguntes de l'empresa -->
+                            <?php if (!empty($preguntes)): ?>
+                                <?php foreach ($preguntes as $idx => $p): ?>
+                                    <label style="font-size: 0.92rem; font-weight: 500; display: block; margin-bottom: 6px;">
+                                        <?= htmlspecialchars($p['text']) ?> *
+                                    </label>
+                                    <input type="<?= $p['tipus'] === 'number' ? 'number' : 'text' ?>" name="respostes[<?= $idx ?>]"
+                                        placeholder="<?= $p['tipus'] === 'number' ? 'Introdueix un número' : 'La teva resposta' ?>"
+                                        required>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+
+                            <label style="font-size: 0.92rem; font-weight: 500; display: block; margin-bottom: 6px;">
+                                Adjunta el teu currículum (PDF) *
+                            </label>
+                            <input type="file" name="cv" accept=".pdf" required>
+
+                            <button type="submit" name="inscriure">Enviar candidatura</button>
+                        </form>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <p class="subtitle">Estàs navegant amb un compte de tipus
+                        <strong><?= htmlspecialchars($_SESSION['rol']) ?></strong>. Només els candidats es poden inscriure a
+                        les ofertes.</p>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

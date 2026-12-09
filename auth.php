@@ -43,7 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['nom'] = $usuari['nom'];
             $_SESSION['rol'] = $usuari['rol'];
 
-            if ($usuari['rol'] === 'empresa') {
+            if ($usuari['rol'] === 'admin') {
+                header("Location: admin.php");
+            } elseif ($usuari['rol'] === 'empresa') {
                 header("Location: empresa.php");
             } else {
                 header("Location: index.php");
