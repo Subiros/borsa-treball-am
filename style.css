@@ -197,7 +197,7 @@ button:hover,
         gap: 16px;
     }
 
-    /* Apila el selector de fitxer i el botó d'inscriure's a index.php */
+    /* Apila el selector de fitxer i el botó d'inscriure's */
     .card form>div {
         flex-direction: column;
         align-items: stretch !important;
@@ -218,94 +218,157 @@ button:hover,
     .card ul li .btn {
         width: 100%;
     }
+} /* <-- AQUÍ ES TANCA EL @MEDIA DE MÒBIL */
 
-    /* Línia de càrrega superior quan s'envia un formulari */
-    #loading-bar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        height: 3px;
-        width: 0%;
-        background-color: var(--primary);
-        z-index: 9999;
-        transition: width 0.4s ease;
-    }
+/* Línia de càrrega superior quan s'envia un formulari */
+#loading-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background-color: var(--primary);
+    z-index: 9999;
+    transition: width 0.4s ease;
+}
 
-    /* Tall de 3 línies a la descripció de la portada */
-    .text-clamp-3 {
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        color: var(--text);
-        margin-bottom: 18px;
-    }
+/* Tall de 3 línies a la descripció de la portada */
+.text-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--text);
+    margin-bottom: 18px;
+}
 
-    /* Peu de targeta a la portada */
-    .card-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-top: 1px solid var(--border);
-        padding-top: 14px;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
+/* Peu de targeta a la portada */
+.card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
 
-    /* Graella estructurada dins de oferta.php */
-    .oferta-meta-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-        gap: 12px;
-        background: var(--brand-light);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 16px;
-        margin: 20px 0;
-    }
+/* Graella estructurada dins de oferta.php */
+.oferta-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    background: var(--brand-light);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin: 20px 0;
+}
 
-    .meta-item strong {
-        display: block;
-        font-size: 0.78rem;
-        text-transform: uppercase;
-        color: var(--muted);
-        letter-spacing: 0.03em;
-    }
+.meta-item strong {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+}
 
-    .meta-item span {
-        font-size: 0.98rem;
-        font-weight: 500;
-    }
+.meta-item span {
+    font-size: 0.98rem;
+    font-weight: 500;
+}
 
-    /* Etiqueta d'estat (Oberta / Tancada) */
-    .badge {
-        display: inline-block;
-        padding: 3px 9px;
-        border-radius: 4px;
-        font-size: 0.8rem;
-        font-weight: 500;
-    }
+/* Etiqueta d'estat (Oberta / Tancada) */
+.badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
 
-    .badge-open {
-        background: #dcfce7;
-        color: #166534;
-    }
+.badge-open {
+    background: #dcfce7;
+    color: #166534;
+}
 
-    .badge-closed {
-        background: #fee2e2;
-        color: #991b1b;
-    }
+.badge-closed {
+    background: #fee2e2;
+    color: #991b1b;
+}
 
-    /* Targeta clicable a la portada */
-    .card-clickable {
-        cursor: pointer;
-        transition: border-color 0.2s ease, transform 0.15s ease;
-    }
+/* Targeta clicable a la portada */
+.card-clickable {
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+}
 
-    .card-clickable:hover .btn {
-        background-color: var(--primary-hover);
-        color: #ffffff;
-        border-color: var(--primary-hover);
-        transition: 1;
-    }
+.card-clickable:hover {
+    border-color: var(--primary-hover);
+    transform: translateY(-2px);
+}
+
+.card-clickable:hover .btn {
+    background-color: var(--primary-hover);
+    color: #ffffff;
+    border-color: var(--primary-hover);
+}
+
+/* Icona i avatar al navegador */
+.nav-profile {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.avatar-mini {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+/* Avatar gran a la fitxa de perfil */
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.avatar-large,
+img.avatar-large {
+    width: 84px !important;
+    height: 84px !important;
+    min-width: 84px;
+    min-height: 84px;
+    max-width: 84px !important;
+    max-height: 84px !important;
+    border-radius: 50% !important;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    background: var(--brand-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--brand);
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+/* Targeta individual d'experiència */
+.exp-item {
+    border-left: 3px solid var(--brand);
+    padding-left: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.exp-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
 }

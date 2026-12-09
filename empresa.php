@@ -143,7 +143,7 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 
                 <?php
                 $stmt = $pdo->prepare("
-                    SELECT c.cv_ruta, c.respostes, c.data_inscripcio, u.nom, u.email 
+                    SELECT c.cv_ruta, c.respostes, c.data_inscripcio, u.id AS candidat_id, u.nom, u.email 
                     FROM candidatures c 
                     JOIN usuaris u ON c.candidat_id = u.id 
                     WHERE c.oferta_id = ? 
@@ -167,7 +167,10 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                             <strong><?= htmlspecialchars($cand['nom']) ?></strong> 
                                             <span style="color: var(--muted); font-size: 0.9rem;">(<?= htmlspecialchars($cand['email']) ?>)</span>
                                         </div>
-                                        <a href="<?= htmlspecialchars($cand['cv_ruta']) ?>" target="_blank" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.85rem;">Veure CV (PDF)</a>
+                                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                            <a href="veure_perfil.php?id=<?= $cand['candidat_id'] ?>" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.85rem;">Veure perfil</a>
+                                            <a href="<?= htmlspecialchars($cand['cv_ruta']) ?>" target="_blank" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.85rem;">Veure CV (PDF)</a>
+                                        </div>
                                     </div>
 
                                     <!-- Mostrar respostes a les preguntes si n'hi ha -->
