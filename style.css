@@ -1,11 +1,13 @@
 :root {
-    --bg: #fafafa;
+    --brand: #1e3a5f;
+    --brand-light: #f1f5f9;
+    --bg: #f8fafc;
     --surface: #ffffff;
     --text: #18181b;
-    --muted: #71717a;
-    --border: #e4e4e7;
-    --primary: #18181b;
-    --primary-hover: #3f3f46;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #02163E;
+    --primary-hover: #6c809c;
 }
 
 * {
@@ -30,10 +32,11 @@ body {
 
 /* Navegació */
 header {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 14px 0;
+    background: var(--brand);
+    border-bottom: none;
+    padding: 16px 0;
     margin-bottom: 28px;
+    color: #ffffff;
 }
 
 header .container {
@@ -49,32 +52,36 @@ header .container {
     font-weight: 700;
     font-size: 1.25rem;
     text-decoration: none;
-    color: var(--text);
+    color: #ffffff;
 }
 
 nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 18px;
 }
 
 nav a {
     text-decoration: none;
-    color: var(--muted);
+    color: rgba(255, 255, 255, 0.82);
     font-size: 0.95rem;
+    transition: color 0.2s;
 }
 
 nav a:hover {
-    color: var(--text);
+    color: #ffffff;
 }
 
 /* Targetes i Formularis */
 .card {
     background: var(--surface);
     border: 1px solid var(--border);
+    border-top: 3px solid var(--brand);
+    /* Línia superior corporativa subtil */
     border-radius: 8px;
     padding: 20px;
     margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 h1 {
@@ -136,6 +143,7 @@ button,
     font-weight: 500;
     text-decoration: none;
     text-align: center;
+    transition: 1s;
 }
 
 button:hover,
@@ -159,8 +167,9 @@ button:hover,
     border-radius: 6px;
     margin-bottom: 20px;
     font-size: 0.95rem;
-    background: #f4f4f5;
-    border-left: 4px solid var(--primary);
+    background: var(--brand-light);
+    border-left: 4px solid var(--brand);
+    color: var(--text);
 }
 
 .grid-2 {
@@ -248,7 +257,7 @@ button:hover,
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
         gap: 12px;
-        background: var(--bg);
+        background: var(--brand-light);
         border: 1px solid var(--border);
         border-radius: 6px;
         padding: 16px;
@@ -285,5 +294,18 @@ button:hover,
     .badge-closed {
         background: #fee2e2;
         color: #991b1b;
+    }
+
+    /* Targeta clicable a la portada */
+    .card-clickable {
+        cursor: pointer;
+        transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .card-clickable:hover .btn {
+        background-color: var(--primary-hover);
+        color: #ffffff;
+        border-color: var(--primary-hover);
+        transition: 1;
     }
 }

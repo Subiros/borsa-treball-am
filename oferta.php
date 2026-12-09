@@ -107,7 +107,7 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
 
     <header>
         <div class="container">
-            <a href="index.php" class="logo">BorsaTreball.</a>
+            <a href="index.php" class="logo">Oferta de Treball - Borsa de Treball</a>
             <nav>
                 <a href="index.php">← Tornar a les ofertes</a>
                 <?php if (isset($_SESSION['usuari_id'])): ?>

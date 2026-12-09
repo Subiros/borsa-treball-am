@@ -52,7 +52,7 @@ $ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $avui = date('Y-m-d');
             $tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
             ?>
-            <div class="card">
+            <div class="card card-clickable" cursor="pointer" onclick="window.location.href='oferta.php?id=<?= $oferta['id'] ?>'">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
                     <div>
                         <h3>
@@ -62,7 +62,7 @@ $ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </h3>
                         <p class="subtitle" style="margin-bottom: 12px;">
                             <strong><?= htmlspecialchars($oferta['empresa_nom']) ?></strong> · <?= htmlspecialchars($oferta['ubicacio']) ?>
-                            <?= !empty($oferta['sou']) ? ' · ' . htmlspecialchars($oferta['sou']) : '' ?>
+                            <?= !empty($oferta['sou']) ? ' · ' . htmlspecialchars($oferta['sou']) : ''?>
                         </p>
                     </div>
                     <?php if ($tancada): ?>
@@ -71,7 +71,7 @@ $ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </div>
 
                 <!-- Màxim 3 línies de descripció -->
-                <p class="text-clamp-3"><?= htmlspecialchars($oferta['descripcio']) ?></p>
+                <!-- <p class="text-clamp-3"><?= htmlspecialchars($oferta['descripcio']) ?></p>  -->
 
                 <div class="card-footer">
                     <span style="font-size: 0.88rem; color: var(--muted);">
