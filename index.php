@@ -56,16 +56,19 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Borsa de Treball</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
 </head>
 <body>
 
 <header>
     <div class="container">
-        <a href="index.php" class="logo">BorsaTreball.</a>
+        <a href="index.php" class="logo">Borsa de Treball Aula Magna</a>
         <nav>
             <a href="index.php">Ofertes</a>
             <?php if (isset($_SESSION['usuari_id'])): ?>
-                <?php if ($_SESSION['rol'] === 'empresa'): ?>
+                <?php if ($_SESSION['rol'] === 'admin'): ?>
+                    <a href="admin.php" style="font-weight: 600; color: var(--text);">Panell Admin</a>
+                <?php elseif ($_SESSION['rol'] === 'empresa'): ?>
                     <a href="empresa.php">Panell Empresa</a>
                 <?php endif; ?>
                 <a href="logout.php">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
@@ -119,3 +122,4 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
 
 </body>
 </html>
+
