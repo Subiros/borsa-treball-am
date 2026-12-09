@@ -1,0 +1,156 @@
+:root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --text: #18181b;
+    --muted: #71717a;
+    --border: #e4e4e7;
+    --primary: #18181b;
+    --primary-hover: #3f3f46;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 16px;
+}
+
+.container {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+/* Navegació */
+header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    margin-bottom: 28px;
+}
+header .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0 16px;
+}
+.logo { font-weight: 700; font-size: 1.25rem; text-decoration: none; color: var(--text); }
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+nav a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+nav a:hover { color: var(--text); }
+
+/* Targetes i Formularis */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+
+h1 { font-size: 1.65rem; margin-bottom: 8px; font-weight: 600; line-height: 1.25; }
+h2 { font-size: 1.3rem; margin-bottom: 12px; font-weight: 600; }
+h3 { font-size: 1.15rem; margin-bottom: 8px; font-weight: 600; }
+.subtitle { color: var(--muted); font-size: 0.92rem; margin-bottom: 16px; }
+
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 16px; /* Evita que iOS faci zoom automàtic en clicar un input */
+    font-family: inherit;
+    background: var(--surface);
+}
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+button, .btn {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    text-align: center;
+}
+button:hover, .btn:hover { background: var(--primary-hover); }
+.btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+.btn-outline:hover { background: var(--bg); }
+
+/* Missatges */
+.alert {
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    background: #f4f4f5;
+    border-left: 4px solid var(--primary);
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+/* Adaptació específica per a mòbil */
+@media (max-width: 650px) {
+    header { margin-bottom: 20px; }
+    .card { padding: 16px; }
+    h1 { font-size: 1.45rem; }
+    
+    .grid-2 { grid-template-columns: 1fr; gap: 16px; }
+
+    /* Apila el selector de fitxer i el botó d'inscriure's a index.php */
+    .card form > div {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+    .card form button {
+        width: 100%;
+    }
+
+    /* Apila el nom del candidat i el botó del CV a empresa.php */
+    .card ul li {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+        padding: 12px 0 !important;
+    }
+    .card ul li .btn {
+        width: 100%;
+    }
+    
+    /* Línia de càrrega superior quan s'envia un formulari */
+    #loading-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 3px;
+        width: 0%;
+        background-color: var(--primary);
+        z-index: 9999;
+        transition: width 0.4s ease;
+    }
+}
