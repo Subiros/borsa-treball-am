@@ -163,7 +163,14 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
 
             <!-- Descripció completa -->
             <h3 style="margin-top: 24px;">Descripció del lloc</h3>
-            <p style="margin-bottom: 28px; white-space: pre-line;"><?= htmlspecialchars($oferta['descripcio']) ?></p>
+            <h3 style="margin-top: 24px;">Descripció del lloc</h3>
+            <div class="descripcio-formatada" style="margin-bottom: 28px; line-height: 1.65;">
+                <?php
+                $desc_neta = netejarHtmlOferta($oferta['descripcio']);
+                // Compatibilitat amb ofertes antigues guardades en text pla (sense etiquetes HTML)
+                echo ($desc_neta === strip_tags($desc_neta)) ? nl2br(htmlspecialchars($desc_neta)) : $desc_neta;
+                ?>
+            </div>
 
             <!-- Bloc d'inscripció -->
             <div style="border-top: 1px solid var(--border); padding-top: 20px;">

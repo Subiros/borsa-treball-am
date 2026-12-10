@@ -6,8 +6,8 @@ if (!isset($_SESSION['usuari_id']) || $_SESSION['rol'] !== 'empresa') {
     exit;
 }
 
-$empresa_id = (int)$_SESSION['usuari_id'];
-$oferta_id = isset($_GET['id']) && is_numeric($_GET['id']) ? (int)$_GET['id'] : 0;
+$empresa_id = (int) $_SESSION['usuari_id'];
+$oferta_id = isset($_GET['id']) && is_numeric($_GET['id']) ? (int) $_GET['id'] : 0;
 $es_edicio = ($oferta_id > 0);
 $missatge = isset($_GET['ok']) ? "Canvis desats correctament!" : '';
 $error = '';
@@ -38,7 +38,8 @@ if ($es_edicio) {
     $oferta = $trobada;
 }
 
-function processarPreguntesPost(): ?string {
+function processarPreguntesPost(): ?string
+{
     $textos = $_POST['pregunta_text'] ?? [];
     $tipus = $_POST['pregunta_tipus'] ?? [];
     $resultat = [];
@@ -57,10 +58,13 @@ function processarPreguntesPost(): ?string {
     return !empty($resultat) ? json_encode($resultat, JSON_UNESCAPED_UNICODE) : null;
 }
 
-function obtenirFasesOferta($proces_nom_raw): array {
-    if (empty($proces_nom_raw)) return [];
+function obtenirFasesOferta($proces_nom_raw): array
+{
+    if (empty($proces_nom_raw))
+        return [];
     $dec = json_decode($proces_nom_raw, true);
-    if (is_array($dec)) return $dec;
+    if (is_array($dec))
+        return $dec;
     return [trim($proces_nom_raw)];
 }
 
@@ -71,7 +75,7 @@ if (!$es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_
     $sou = trim($_POST['sou']);
     $horari = trim($_POST['horari']);
     $data_tancament = !empty($_POST['data_tancament']) ? $_POST['data_tancament'] : null;
-    $descripcio = trim($_POST['descripcio']);
+    $descripcio = netejarHtmlOferta($_POST['descripcio'] ?? '');
     $preguntes_json = processarPreguntesPost();
 
     if ($titol === '' || $ubicacio === '' || $descripcio === '') {
@@ -102,7 +106,7 @@ if ($es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['actuali
     $sou = trim($_POST['sou']);
     $horari = trim($_POST['horari']);
     $data_tancament = !empty($_POST['data_tancament']) ? $_POST['data_tancament'] : null;
-    $descripcio = trim($_POST['descripcio']);
+    $descripcio = netejarHtmlOferta($_POST['descripcio'] ?? '');
     $preguntes_json = processarPreguntesPost();
 
     if ($titol === '' || $ubicacio === '' || $descripcio === '') {
@@ -132,8 +136,8 @@ $fase_actual_nom = !empty($fases_oferta) ? end($fases_oferta) : '';
 
 // 3. VALORAR CANDIDAT EN LA FASE ACTUAL (Segueix en procés / Descartat en gris)
 if ($es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['canviar_estat_candidat'])) {
-    $candidatura_id = (int)$_POST['candidatura_id'];
-    $candidat_id = (int)$_POST['candidat_id'];
+    $candidatura_id = (int) $_POST['candidatura_id'];
+    $candidat_id = (int) $_POST['candidat_id'];
     $nou_estat = $_POST['nou_estat'] ?? '';
 
     $stmtCheck = $pdo->prepare("SELECT id, estat, fases_passades FROM candidatures WHERE id = ? AND oferta_id = ? AND candidat_id = ?");
@@ -142,7 +146,8 @@ if ($es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['canviar
 
     if ($cand_row && $fase_actual_nom !== '' && $cand_row['estat'] !== 'descartat') {
         $passades = !empty($cand_row['fases_passades']) ? json_decode($cand_row['fases_passades'], true) : [];
-        if (!is_array($passades)) $passades = [];
+        if (!is_array($passades))
+            $passades = [];
 
         if (!in_array($fase_actual_nom, $passades, true)) {
             $titol_notif = "Canvi d'estat de l'oferta: " . $oferta['titol'];
@@ -237,7 +242,8 @@ if ($es_edicio) {
     // Prioritat 3: Descartats (a baix de tot, en gris)
     foreach ($raw_candidats as &$c) {
         $passades = !empty($c['fases_passades']) ? json_decode($c['fases_passades'], true) : [];
-        if (!is_array($passades)) $passades = [];
+        if (!is_array($passades))
+            $passades = [];
         $c['_passades'] = $passades;
 
         $es_descartat = ($c['estat'] === 'descartat');
@@ -273,279 +279,409 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
 ?>
 <!DOCTYPE html>
 <html lang="ca">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $es_edicio ? 'Gestionar Oferta' : 'Publicar Nova Oferta' ?> - Borsa de Treball</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<?php include 'header.php'; ?>
+    <?php include 'header.php'; ?>
 
-<div class="container">
-    <div style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <a href="empresa.php" class="btn btn-outline" style="padding: 7px 14px; font-size: 0.88rem;">← Tornar a les meves ofertes</a>
-        <?php if ($es_edicio): ?>
-            <a href="oferta.php?id=<?= $oferta_id ?>" class="btn btn-outline" style="padding: 7px 14px; font-size: 0.88rem;">Veure oferta pública ↗</a>
-        <?php endif; ?>
-    </div>
-
-    <?php if ($missatge): ?>
-        <div class="alert"><?= htmlspecialchars($missatge) ?></div>
-    <?php endif; ?>
-
-    <?php if ($error): ?>
-        <div class="alert" style="background: #fee2e2; color: #991b1b; border-color: #fecaca;">
-            <?= htmlspecialchars($error) ?>
+    <div class="container">
+        <div
+            style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <a href="empresa.php" class="btn btn-outline" style="padding: 7px 14px; font-size: 0.88rem;">← Tornar a les
+                meves ofertes</a>
+            <?php if ($es_edicio): ?>
+                <a href="oferta.php?id=<?= $oferta_id ?>" class="btn btn-outline"
+                    style="padding: 7px 14px; font-size: 0.88rem;">Veure oferta pública ↗</a>
+            <?php endif; ?>
         </div>
-    <?php endif; ?>
 
-    <?php if (!$es_edicio): ?>
-        <!-- =========================================================
+        <?php if ($missatge): ?>
+            <div class="alert"><?= htmlspecialchars($missatge) ?></div>
+        <?php endif; ?>
+
+        <?php if ($error): ?>
+            <div class="alert" style="background: #fee2e2; color: #991b1b; border-color: #fecaca;">
+                <?= htmlspecialchars($error) ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!$es_edicio): ?>
+            <!-- =========================================================
              MODE CREACIÓ: PUBLICAR UNA OFERTA NOVA
              ========================================================= -->
-        <div class="card">
-            <h1>Publicar nova oferta</h1>
-            <p class="subtitle">Omple les dades de la vacant i afegeix preguntes per als candidats si ho necessites.</p>
+            <div class="card">
+                <h1>Publicar nova oferta</h1>
+                <p class="subtitle">Omple les dades de la vacant i afegeix preguntes per als candidats si ho necessites.</p>
 
-            <form method="POST" style="margin-top: 14px;">
-                <input type="text" name="titol" value="<?= htmlspecialchars($oferta['titol']) ?>" placeholder="Títol del lloc de treball *" required>
-                <input type="text" name="ubicacio" value="<?= htmlspecialchars($oferta['ubicacio']) ?>" placeholder="Ubicació (ex: Tarragona, Híbrid, Remot...) *" required>
-                <input type="text" name="sou" value="<?= htmlspecialchars($oferta['sou']) ?>" placeholder="Sou orientatiu (opcional, ex: 24.000€ - 28.000€)">
-                <input type="text" name="horari" value="<?= htmlspecialchars($oferta['horari']) ?>" placeholder="Horari (opcional, ex: Jornada completa, 9h a 17h...)">
-                <label style="display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px;">Data límit d'inscripció (opcional)</label>
-                <input type="date" name="data_tancament" value="<?= htmlspecialchars($oferta['data_tancament']) ?>">
-                <textarea name="descripcio" rows="6" placeholder="Descripció del lloc, requisits i condicions *" required><?= htmlspecialchars($oferta['descripcio']) ?></textarea>
+                <form method="POST" style="margin-top: 14px;">
+                    <input type="text" name="titol" value="<?= htmlspecialchars($oferta['titol']) ?>"
+                        placeholder="Títol del lloc de treball *" required>
+                    <input type="text" name="ubicacio" value="<?= htmlspecialchars($oferta['ubicacio']) ?>"
+                        placeholder="Ubicació (ex: Tarragona, Híbrid, Remot...) *" required>
+                    <input type="text" name="sou" value="<?= htmlspecialchars($oferta['sou']) ?>"
+                        placeholder="Sou orientatiu (opcional, ex: 24.000€ - 28.000€)">
+                    <input type="text" name="horari" value="<?= htmlspecialchars($oferta['horari']) ?>"
+                        placeholder="Horari (opcional, ex: Jornada completa, 9h a 17h...)">
+                    <label style="display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px;">Data límit
+                        d'inscripció (opcional)</label>
+                    <input type="date" name="data_tancament" value="<?= htmlspecialchars($oferta['data_tancament']) ?>">
+                    <label style="display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px;">Descripció del
+                        lloc, requisits i condicions *</label>
+                    <div class="editor-wrapper">
+                        <div class="editor-toolbar">
+                            <select onchange="aplicarFormat('formatBlock', this.value); this.selectedIndex=0;"
+                                title="Mida del text">
+                                <option value="" disabled selected>Mida / Títol</option>
+                                <option value="P">Text normal</option>
+                                <option value="H3">Subtítol (Mitjà)</option>
+                                <option value="H2">Títol gran</option>
+                            </select>
 
-                <!-- Secció de preguntes personalitzades -->
-                <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; margin-bottom: 18px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <div>
-                            <h3 style="margin-bottom: 2px;">Preguntes per als candidats (opcional)</h3>
-                            <p class="subtitle" style="margin-bottom: 0; font-size: 0.85rem;">Els candidats hauran de respondre-les obligatòriament en inscriure's.</p>
+                            <span class="editor-separator"></span>
+
+                            <button type="button" onclick="aplicarFormat('bold')"
+                                title="Negreta"><strong>B</strong></button>
+                            <button type="button" onclick="aplicarFormat('italic')" title="Cursiva"><em>I</em></button>
+                            <button type="button" onclick="aplicarFormat('underline')" title="Subratllat"><u>U</u></button>
+
+                            <span class="editor-separator"></span>
+
+                            <button type="button" onclick="aplicarFormat('insertUnorderedList')" title="Llista amb punts">•
+                                Llista</button>
+                            <button type="button" onclick="aplicarFormat('insertOrderedList')" title="Llista numerada">1.
+                                Numerada</button>
+
+                            <span class="editor-separator"></span>
+
+                            <button type="button" onclick="aplicarFormat('removeFormat')" title="Netejar format"
+                                style="color: var(--muted);">Netejar</button>
                         </div>
-                        <button type="button" class="btn btn-outline" style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onclick="afegirPregunta()">+ Afegir pregunta</button>
-                    </div>
 
-                    <div id="llista-preguntes" style="display: flex; flex-direction: column; gap: 8px;">
-                        <?php foreach ($preguntes_actuals as $p): ?>
-                            <div class="pregunta-row" style="display: flex; gap: 8px; align-items: center;">
-                                <input type="text" name="pregunta_text[]" value="<?= htmlspecialchars($p['text']) ?>" placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
-                                <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
-                                    <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text</option>
-                                    <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número</option>
-                                </select>
-                                <button type="button" class="btn btn-outline" style="width: auto; padding: 8px 11px; color: #dc2626;" onclick="this.parentElement.remove()">✕</button>
+                        <div id="editor-descripcio" class="editor-area" contenteditable="true"
+                            data-placeholder="Descriu les funcions, requisits, beneficis de l'empresa...">
+                            <?= netejarHtmlOferta($oferta['descripcio']) ?></div>
+                    </div>
+                    <textarea name="descripcio" id="input-descripcio-ocult" style="display: none;"></textarea>
+
+                    <!-- Secció de preguntes personalitzades -->
+                    <div
+                        style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; margin-bottom: 18px;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div>
+                                <h3 style="margin-bottom: 2px;">Preguntes per als candidats (opcional)</h3>
+                                <p class="subtitle" style="margin-bottom: 0; font-size: 0.85rem;">Els candidats hauran de
+                                    respondre-les obligatòriament en inscriure's.</p>
                             </div>
-                        <?php endforeach; ?>
+                            <button type="button" class="btn btn-outline"
+                                style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onclick="afegirPregunta()">+
+                                Afegir pregunta</button>
+                        </div>
+
+                        <div id="llista-preguntes" style="display: flex; flex-direction: column; gap: 8px;">
+                            <?php foreach ($preguntes_actuals as $p): ?>
+                                <div class="pregunta-row" style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="text" name="pregunta_text[]" value="<?= htmlspecialchars($p['text']) ?>"
+                                        placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
+                                    <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
+                                        <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text
+                                        </option>
+                                        <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número
+                                        </option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline"
+                                        style="width: auto; padding: 8px 11px; color: #dc2626;"
+                                        onclick="this.parentElement.remove()">✕</button>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
-                </div>
 
-                <button type="submit" name="crear_oferta">Publicar oferta</button>
-            </form>
-        </div>
+                    <button type="submit" name="crear_oferta">Publicar oferta</button>
+                </form>
+            </div>
 
-    <?php else: ?>
-        <!-- =========================================================
+        <?php else: ?>
+            <!-- =========================================================
              MODE GESTIÓ: PROCÉS, CANDIDATS I EDICIÓ DE L'OFERTA
              ========================================================= -->
 
-        <!-- BLOC 1: AFEGIR FASES AL PROCÉS DE SELECCIÓ -->
-        <div class="card" style="border-top: 3px solid var(--brand);">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-                <h2 style="margin-bottom: 0;">Procés de selecció</h2>
-                <?php if (!empty($fases_oferta)): ?>
-                    <span class="badge" style="background: #dcfce7; color: #166534;"><?= count($fases_oferta) ?> <?= count($fases_oferta) === 1 ? 'fase' : 'fases' ?></span>
+            <!-- BLOC 1: AFEGIR FASES AL PROCÉS DE SELECCIÓ -->
+            <div class="card" style="border-top: 3px solid var(--brand);">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+                    <h2 style="margin-bottom: 0;">Procés de selecció</h2>
+                    <?php if (!empty($fases_oferta)): ?>
+                        <span class="badge" style="background: #dcfce7; color: #166534;"><?= count($fases_oferta) ?>
+                            <?= count($fases_oferta) === 1 ? 'fase' : 'fases' ?></span>
+                    <?php endif; ?>
+                </div>
+
+                <?php if (empty($fases_oferta)): ?>
+                    <p class="subtitle">Afegeix la primera fase del procés per poder valorar si cada candidat segueix endavant o
+                        queda descartat.</p>
+                <?php else: ?>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px 0;">
+                        <?php foreach ($fases_oferta as $idx => $f_nom): ?>
+                            <?php $es_ultima = ($idx === count($fases_oferta) - 1); ?>
+                            <span
+                                style="padding: 5px 12px; border-radius: 6px; font-size: 0.86rem; font-weight: 600; background: <?= $es_ultima ? '#dbeafe' : '#f3f4f6' ?>; color: <?= $es_ultima ? '#1e40af' : '#4b5563' ?>; border: 1px solid <?= $es_ultima ? '#93c5fd' : 'var(--border)' ?>;">
+                                <?= ($idx + 1) ?>. <?= htmlspecialchars($f_nom) ?>             <?= $es_ultima ? '(Fase actual)' : '' ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($pot_afegir_fase): ?>
+                    <form method="POST" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <input type="text" name="nova_fase"
+                            placeholder="Nom de la nova fase (ex: Revisió CV, Entrevista, Prova tècnica...)"
+                            style="flex: 1; min-width: 220px; margin-bottom: 0;" required>
+                        <button type="submit" name="afegir_fase" style="width: auto;">+ Afegir fase</button>
+                    </form>
+                <?php else: ?>
+                    <div
+                        style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 10px 14px; border-radius: 6px; font-size: 0.88rem;">
+                        Valora els <strong><?= $pendents_de_valorar ?></strong>
+                        <?= $pendents_de_valorar === 1 ? 'candidat pendent' : 'candidats pendents' ?> de la fase actual
+                        (<strong><?= htmlspecialchars($fase_actual_nom) ?></strong>) per poder afegir una nova fase.
+                    </div>
                 <?php endif; ?>
             </div>
 
-            <?php if (empty($fases_oferta)): ?>
-                <p class="subtitle">Afegeix la primera fase del procés per poder valorar si cada candidat segueix endavant o queda descartat.</p>
-            <?php else: ?>
-                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px 0;">
-                    <?php foreach ($fases_oferta as $idx => $f_nom): ?>
-                        <?php $es_ultima = ($idx === count($fases_oferta) - 1); ?>
-                        <span style="padding: 5px 12px; border-radius: 6px; font-size: 0.86rem; font-weight: 600; background: <?= $es_ultima ? '#dbeafe' : '#f3f4f6' ?>; color: <?= $es_ultima ? '#1e40af' : '#4b5563' ?>; border: 1px solid <?= $es_ultima ? '#93c5fd' : 'var(--border)' ?>;">
-                            <?= ($idx + 1) ?>. <?= htmlspecialchars($f_nom) ?> <?= $es_ultima ? '(Fase actual)' : '' ?>
-                        </span>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+            <!-- BLOC 2: CANDIDATS INSCRITS (ORDENATS: PENDENTS A DALT -> VALORATS -> DESCARTATS EN GRIS) -->
+            <div class="card">
+                <h2>Candidats inscrits (<?= count($candidats) ?>)</h2>
 
-            <?php if ($pot_afegir_fase): ?>
-                <form method="POST" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                    <input type="text" name="nova_fase" placeholder="Nom de la nova fase (ex: Revisió CV, Entrevista, Prova tècnica...)" style="flex: 1; min-width: 220px; margin-bottom: 0;" required>
-                    <button type="submit" name="afegir_fase" style="width: auto;">+ Afegir fase</button>
-                </form>
-            <?php else: ?>
-                <div style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 10px 14px; border-radius: 6px; font-size: 0.88rem;">
-                    Valora els <strong><?= $pendents_de_valorar ?></strong> <?= $pendents_de_valorar === 1 ? 'candidat pendent' : 'candidats pendents' ?> de la fase actual (<strong><?= htmlspecialchars($fase_actual_nom) ?></strong>) per poder afegir una nova fase.
-                </div>
-            <?php endif; ?>
-        </div>
+                <?php if (empty($candidats)): ?>
+                    <p class="subtitle" style="margin-bottom: 0;">Encara no hi ha candidats inscrits en aquesta oferta.</p>
+                <?php else: ?>
+                    <div>
+                        <?php foreach ($candidats as $c): ?>
+                            <?php
+                            $respostes_cand = !empty($c['respostes']) ? json_decode($c['respostes'], true) : [];
+                            if (!is_array($respostes_cand))
+                                $respostes_cand = [];
 
-        <!-- BLOC 2: CANDIDATS INSCRITS (ORDENATS: PENDENTS A DALT -> VALORATS -> DESCARTATS EN GRIS) -->
-        <div class="card">
-            <h2>Candidats inscrits (<?= count($candidats) ?>)</h2>
-
-            <?php if (empty($candidats)): ?>
-                <p class="subtitle" style="margin-bottom: 0;">Encara no hi ha candidats inscrits en aquesta oferta.</p>
-            <?php else: ?>
-                <div>
-                    <?php foreach ($candidats as $c): ?>
-                        <?php
-                        $respostes_cand = !empty($c['respostes']) ? json_decode($c['respostes'], true) : [];
-                        if (!is_array($respostes_cand)) $respostes_cand = [];
-
-                        $passades_cand = $c['_passades'];
-                        $es_descartat = $c['_es_descartat'];
-                        $ja_valorat_actual = $c['_ja_valorat'];
-                        ?>
-                        <div style="padding: 16px; margin: 0 -16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; <?= $es_descartat ? 'background: #f3f4f6; opacity: 0.62; color: #6b7280;' : '' ?>">
-                            <div style="flex: 1; min-width: 240px;">
-                                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-                                    <?php if ($es_descartat): ?>
-                                        <span style="font-weight: 700; font-size: 1.05rem; color: #6b7280;">
-                                            <?= htmlspecialchars($c['nom']) ?>
-                                        </span>
-                                        <span class="badge" style="background: #e5e7eb; color: #4b5563;">✕ Descartat</span>
-                                    <?php else: ?>
-                                        <a href="veure_perfil.php?id=<?= $c['candidat_id'] ?>" style="font-weight: 700; font-size: 1.05rem; color: var(--brand); text-decoration: none;">
-                                            <?= htmlspecialchars($c['nom']) ?>
-                                        </a>
-                                        <?php if (!$ja_valorat_actual && $fase_actual_nom !== ''): ?>
-                                            <span class="badge" style="background: #fef3c7; color: #92400e;">Pendent de valorar</span>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                </div>
-
-                                <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 10px;">
-                                    <?= htmlspecialchars($c['email']) ?>
-                                </div>
-
-                                <!-- Ticks de les fases del procés -->
-                                <?php if (!empty($fases_oferta)): ?>
-                                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-                                        <?php foreach ($fases_oferta as $f_nom): ?>
-                                            <?php $superada = in_array($f_nom, $passades_cand, true); ?>
-                                            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; <?= ($superada && !$es_descartat) ? 'background: #dcfce7; color: #166534; border: 1px solid #86efac;' : 'background: #e5e7eb; color: #6b7280; border: 1px solid var(--border);' ?>">
-                                                <?= $superada ? '✓' : '○' ?> <?= htmlspecialchars($f_nom) ?>
+                            $passades_cand = $c['_passades'];
+                            $es_descartat = $c['_es_descartat'];
+                            $ja_valorat_actual = $c['_ja_valorat'];
+                            ?>
+                            <div
+                                style="padding: 16px; margin: 0 -16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; <?= $es_descartat ? 'background: #f3f4f6; opacity: 0.62; color: #6b7280;' : '' ?>">
+                                <div style="flex: 1; min-width: 240px;">
+                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                                        <?php if ($es_descartat): ?>
+                                            <span style="font-weight: 700; font-size: 1.05rem; color: #6b7280;">
+                                                <?= htmlspecialchars($c['nom']) ?>
                                             </span>
-                                        <?php endforeach; ?>
+                                            <span class="badge" style="background: #e5e7eb; color: #4b5563;">✕ Descartat</span>
+                                        <?php else: ?>
+                                            <a href="veure_perfil.php?id=<?= $c['candidat_id'] ?>"
+                                                style="font-weight: 700; font-size: 1.05rem; color: var(--brand); text-decoration: none;">
+                                                <?= htmlspecialchars($c['nom']) ?>
+                                            </a>
+                                            <?php if (!$ja_valorat_actual && $fase_actual_nom !== ''): ?>
+                                                <span class="badge" style="background: #fef3c7; color: #92400e;">Pendent de valorar</span>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 10px;">
+                                        <?= htmlspecialchars($c['email']) ?>
+                                    </div>
+
+                                    <!-- Ticks de les fases del procés -->
+                                    <?php if (!empty($fases_oferta)): ?>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+                                            <?php foreach ($fases_oferta as $f_nom): ?>
+                                                <?php $superada = in_array($f_nom, $passades_cand, true); ?>
+                                                <span
+                                                    style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; <?= ($superada && !$es_descartat) ? 'background: #dcfce7; color: #166534; border: 1px solid #86efac;' : 'background: #e5e7eb; color: #6b7280; border: 1px solid var(--border);' ?>">
+                                                    <?= $superada ? '✓' : '○' ?>                     <?= htmlspecialchars($f_nom) ?>
+                                                </span>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+
+                                    <!-- Respostes a les preguntes de l'empresa -->
+                                    <?php if (!empty($respostes_cand)): ?>
+                                        <div
+                                            style="background: var(--bg); padding: 10px 14px; border-radius: 6px; margin-bottom: 10px; font-size: 0.9rem;">
+                                            <?php foreach ($respostes_cand as $resp_item): ?>
+                                                <div style="margin-bottom: 6px;">
+                                                    <strong
+                                                        style="color: <?= $es_descartat ? '#6b7280' : 'var(--text)' ?>;"><?= htmlspecialchars($resp_item['pregunta']) ?>:</strong>
+                                                    <span
+                                                        style="color: var(--muted);"><?= htmlspecialchars($resp_item['resposta']) ?></span>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                        <?php if ($es_descartat): ?>
+                                            <span class="btn btn-outline"
+                                                style="padding: 5px 12px; font-size: 0.84rem; pointer-events: none; color: #9ca3af; border-color: #d1d5db;">Veure
+                                                perfil</span>
+                                            <?php if (!empty($c['cv_ruta'])): ?>
+                                                <span class="btn btn-outline"
+                                                    style="padding: 5px 12px; font-size: 0.84rem; pointer-events: none; color: #9ca3af; border-color: #d1d5db;">CV
+                                                    (PDF)</span>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <a href="veure_perfil.php?id=<?= $c['candidat_id'] ?>" class="btn btn-outline"
+                                                style="padding: 5px 12px; font-size: 0.84rem;">Veure perfil</a>
+                                            <?php if (!empty($c['cv_ruta'])): ?>
+                                                <a href="<?= htmlspecialchars($c['cv_ruta']) ?>" target="_blank" class="btn btn-outline"
+                                                    style="padding: 5px 12px; font-size: 0.84rem;">Descarregar CV (PDF)</a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <!-- Acció de valoració per a la fase actual -->
+                                <?php if (!empty($fases_oferta)): ?>
+                                    <div style="flex-shrink: 0;">
+                                        <?php if ($es_descartat): ?>
+                                            <span class="badge"
+                                                style="background: #e5e7eb; color: #6b7280; padding: 6px 12px; font-size: 0.85rem;">
+                                                Procés finalitzat
+                                            </span>
+                                        <?php elseif ($ja_valorat_actual): ?>
+                                            <span class="badge"
+                                                style="background: #dcfce7; color: #166534; padding: 6px 12px; font-size: 0.85rem;">
+                                                ✓ Valorat a "<?= htmlspecialchars($fase_actual_nom) ?>"
+                                            </span>
+                                        <?php else: ?>
+                                            <form method="POST" style="display: flex; align-items: center; gap: 8px; margin: 0;"
+                                                onsubmit="return confirmarCanviEstat(this);">
+                                                <input type="hidden" name="candidatura_id" value="<?= $c['candidatura_id'] ?>">
+                                                <input type="hidden" name="candidat_id" value="<?= $c['candidat_id'] ?>">
+                                                <input type="hidden" name="candidat_nom" value="<?= htmlspecialchars($c['nom']) ?>">
+
+                                                <select name="nou_estat"
+                                                    style="width: auto; margin-bottom: 0; padding: 7px 10px; font-size: 0.88rem;" required>
+                                                    <option value="" disabled selected>Valorar fase...</option>
+                                                    <option value="en_proces">Segueix en procés</option>
+                                                    <option value="descartat">Descartat</option>
+                                                </select>
+
+                                                <button type="submit" name="canviar_estat_candidat"
+                                                    style="width: auto; padding: 7px 14px; font-size: 0.88rem;">Aplicar</button>
+                                            </form>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
-
-                                <!-- Respostes a les preguntes de l'empresa -->
-                                <?php if (!empty($respostes_cand)): ?>
-                                    <div style="background: var(--bg); padding: 10px 14px; border-radius: 6px; margin-bottom: 10px; font-size: 0.9rem;">
-                                        <?php foreach ($respostes_cand as $resp_item): ?>
-                                            <div style="margin-bottom: 6px;">
-                                                <strong style="color: <?= $es_descartat ? '#6b7280' : 'var(--text)' ?>;"><?= htmlspecialchars($resp_item['pregunta']) ?>:</strong>
-                                                <span style="color: var(--muted);"><?= htmlspecialchars($resp_item['resposta']) ?></span>
-                                            </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php endif; ?>
-
-                                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                    <?php if ($es_descartat): ?>
-                                        <span class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem; pointer-events: none; color: #9ca3af; border-color: #d1d5db;">Veure perfil</span>
-                                        <?php if (!empty($c['cv_ruta'])): ?>
-                                            <span class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem; pointer-events: none; color: #9ca3af; border-color: #d1d5db;">CV (PDF)</span>
-                                        <?php endif; ?>
-                                    <?php else: ?>
-                                        <a href="veure_perfil.php?id=<?= $c['candidat_id'] ?>" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem;">Veure perfil</a>
-                                        <?php if (!empty($c['cv_ruta'])): ?>
-                                            <a href="<?= htmlspecialchars($c['cv_ruta']) ?>" target="_blank" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem;">Descarregar CV (PDF)</a>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-
-                            <!-- Acció de valoració per a la fase actual -->
-                            <?php if (!empty($fases_oferta)): ?>
-                                <div style="flex-shrink: 0;">
-                                    <?php if ($es_descartat): ?>
-                                        <span class="badge" style="background: #e5e7eb; color: #6b7280; padding: 6px 12px; font-size: 0.85rem;">
-                                            Procés finalitzat
-                                        </span>
-                                    <?php elseif ($ja_valorat_actual): ?>
-                                        <span class="badge" style="background: #dcfce7; color: #166534; padding: 6px 12px; font-size: 0.85rem;">
-                                            ✓ Valorat a "<?= htmlspecialchars($fase_actual_nom) ?>"
-                                        </span>
-                                    <?php else: ?>
-                                        <form method="POST" style="display: flex; align-items: center; gap: 8px; margin: 0;" onsubmit="return confirmarCanviEstat(this);">
-                                            <input type="hidden" name="candidatura_id" value="<?= $c['candidatura_id'] ?>">
-                                            <input type="hidden" name="candidat_id" value="<?= $c['candidat_id'] ?>">
-                                            <input type="hidden" name="candidat_nom" value="<?= htmlspecialchars($c['nom']) ?>">
-
-                                            <select name="nou_estat" style="width: auto; margin-bottom: 0; padding: 7px 10px; font-size: 0.88rem;" required>
-                                                <option value="" disabled selected>Valorar fase...</option>
-                                                <option value="en_proces">Segueix en procés</option>
-                                                <option value="descartat">Descartat</option>
-                                            </select>
-
-                                            <button type="submit" name="canviar_estat_candidat" style="width: auto; padding: 7px 14px; font-size: 0.88rem;">Aplicar</button>
-                                        </form>
-                                    <?php endif; ?>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </div>
-
-        <!-- BLOC 3: EDITAR DADES I PREGUNTES DE L'OFERTA -->
-        <div class="card">
-            <h2>Editar dades de l'oferta</h2>
-            <form method="POST" style="margin-top: 12px;">
-                <input type="text" name="titol" value="<?= htmlspecialchars($oferta['titol']) ?>" placeholder="Títol de l'oferta *" required>
-                <input type="text" name="ubicacio" value="<?= htmlspecialchars($oferta['ubicacio']) ?>" placeholder="Ubicació *" required>
-                <input type="text" name="sou" value="<?= htmlspecialchars($oferta['sou'] ?? '') ?>" placeholder="Sou (opcional)">
-                <input type="text" name="horari" value="<?= htmlspecialchars($oferta['horari'] ?? '') ?>" placeholder="Horari (opcional)">
-                <label style="display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px;">Data límit d'inscripció (opcional)</label>
-                <input type="date" name="data_tancament" value="<?= htmlspecialchars($oferta['data_tancament'] ?? '') ?>">
-                <textarea name="descripcio" rows="5" placeholder="Descripció de l'oferta *" required><?= htmlspecialchars($oferta['descripcio']) ?></textarea>
-
-                <!-- Gestió de preguntes personalitzades -->
-                <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; margin-bottom: 18px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <div>
-                            <h3 style="margin-bottom: 2px;">Preguntes per als candidats</h3>
-                            <p class="subtitle" style="margin-bottom: 0; font-size: 0.85rem;">Modifica o afegeix preguntes per a les noves inscripcions.</p>
-                        </div>
-                        <button type="button" class="btn btn-outline" style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onclick="afegirPregunta()">+ Afegir pregunta</button>
-                    </div>
-
-                    <div id="llista-preguntes" style="display: flex; flex-direction: column; gap: 8px;">
-                        <?php foreach ($preguntes_actuals as $p): ?>
-                            <div class="pregunta-row" style="display: flex; gap: 8px; align-items: center;">
-                                <input type="text" name="pregunta_text[]" value="<?= htmlspecialchars($p['text']) ?>" placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
-                                <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
-                                    <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text</option>
-                                    <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número</option>
-                                </select>
-                                <button type="button" class="btn btn-outline" style="width: auto; padding: 8px 11px; color: #dc2626;" onclick="this.parentElement.remove()">✕</button>
                             </div>
                         <?php endforeach; ?>
                     </div>
-                </div>
+                <?php endif; ?>
+            </div>
 
-                <button type="submit" name="actualitzar_oferta">Guardar canvis de l'oferta</button>
-            </form>
-        </div>
-    <?php endif; ?>
-</div>
+            <!-- BLOC 3: EDITAR DADES I PREGUNTES DE L'OFERTA -->
+            <div class="card">
+                <h2>Editar dades de l'oferta</h2>
+                <form method="POST" style="margin-top: 12px;">
+                    <input type="text" name="titol" value="<?= htmlspecialchars($oferta['titol']) ?>"
+                        placeholder="Títol de l'oferta *" required>
+                    <input type="text" name="ubicacio" value="<?= htmlspecialchars($oferta['ubicacio']) ?>"
+                        placeholder="Ubicació *" required>
+                    <input type="text" name="sou" value="<?= htmlspecialchars($oferta['sou'] ?? '') ?>"
+                        placeholder="Sou (opcional)">
+                    <input type="text" name="horari" value="<?= htmlspecialchars($oferta['horari'] ?? '') ?>"
+                        placeholder="Horari (opcional)">
+                    <label style="display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px;">Data límit
+                        d'inscripció (opcional)</label>
+                    <input type="date" name="data_tancament"
+                        value="<?= htmlspecialchars($oferta['data_tancament'] ?? '') ?>">
+                    <label style="display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px;">Descripció del lloc, requisits i condicions *</label>
+                    <div class="editor-wrapper">
+                        <div class="editor-toolbar">
+                            <select onchange="aplicarFormat('formatBlock', this.value); this.selectedIndex=0;" title="Mida del text">
+                                <option value="" disabled selected>Mida / Títol</option>
+                                <option value="P">Text normal</option>
+                                <option value="H3">Subtítol (Mitjà)</option>
+                                <option value="H2">Títol gran</option>
+                            </select>
 
-<script>
-function afegirPregunta() {
-    const contenidor = document.getElementById('llista-preguntes');
-    const fila = document.createElement('div');
-    fila.className = 'pregunta-row';
-    fila.style.cssText = 'display: flex; gap: 8px; align-items: center;';
-    fila.innerHTML = `
+                            <span class="editor-separator"></span>
+
+                            <button type="button" onclick="aplicarFormat('bold')" title="Negreta"><strong>B</strong></button>
+                            <button type="button" onclick="aplicarFormat('italic')" title="Cursiva"><em>I</em></button>
+                            <button type="button" onclick="aplicarFormat('underline')" title="Subratllat"><u>U</u></button>
+
+                            <span class="editor-separator"></span>
+
+                            <button type="button" onclick="aplicarFormat('insertUnorderedList')" title="Llista amb punts">• Llista</button>
+                            <button type="button" onclick="aplicarFormat('insertOrderedList')" title="Llista numerada">1. Numerada</button>
+
+                            <span class="editor-separator"></span>
+
+                            <button type="button" onclick="aplicarFormat('removeFormat')" title="Netejar format" style="color: var(--muted);">Netejar</button>
+                        </div>
+
+                        <div id="editor-descripcio"
+                            class="editor-area"
+                            contenteditable="true"
+                            data-placeholder="Descriu les funcions, requisits, beneficis de l'empresa..."><?= netejarHtmlOferta($oferta['descripcio']) ?></div>
+                    </div>
+                    <textarea name="descripcio" id="input-descripcio-ocult" style="display: none;"></textarea>
+
+                    <!-- Gestió de preguntes personalitzades -->
+                    <div
+                        style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; margin-bottom: 18px;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div>
+                                <h3 style="margin-bottom: 2px;">Preguntes per als candidats</h3>
+                                <p class="subtitle" style="margin-bottom: 0; font-size: 0.85rem;">Modifica o afegeix
+                                    preguntes per a les noves inscripcions.</p>
+                            </div>
+                            <button type="button" class="btn btn-outline"
+                                style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onclick="afegirPregunta()">+
+                                Afegir pregunta</button>
+                        </div>
+
+                        <div id="llista-preguntes" style="display: flex; flex-direction: column; gap: 8px;">
+                            <?php foreach ($preguntes_actuals as $p): ?>
+                                <div class="pregunta-row" style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="text" name="pregunta_text[]" value="<?= htmlspecialchars($p['text']) ?>"
+                                        placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
+                                    <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
+                                        <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text
+                                        </option>
+                                        <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número
+                                        </option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline"
+                                        style="width: auto; padding: 8px 11px; color: #dc2626;"
+                                        onclick="this.parentElement.remove()">✕</button>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <button type="submit" name="actualitzar_oferta">Guardar canvis de l'oferta</button>
+                </form>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <script>
+        function afegirPregunta() {
+            const contenidor = document.getElementById('llista-preguntes');
+            const fila = document.createElement('div');
+            fila.className = 'pregunta-row';
+            fila.style.cssText = 'display: flex; gap: 8px; align-items: center;';
+            fila.innerHTML = `
         <input type="text" name="pregunta_text[]" placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
         <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
             <option value="text">Text</option>
@@ -553,25 +689,50 @@ function afegirPregunta() {
         </select>
         <button type="button" class="btn btn-outline" style="width: auto; padding: 8px 11px; color: #dc2626;" onclick="this.parentElement.remove()">✕</button>
     `;
-    contenidor.appendChild(fila);
-}
+            contenidor.appendChild(fila);
+        }
 
-function confirmarCanviEstat(form) {
-    const select = form.querySelector('select[name="nou_estat"]');
-    const nom = form.querySelector('input[name="candidat_nom"]').value;
+        function confirmarCanviEstat(form) {
+            const select = form.querySelector('select[name="nou_estat"]');
+            const nom = form.querySelector('input[name="candidat_nom"]').value;
 
-    if (!select.value) {
-        alert("Selecciona primer un estat per al candidat.");
-        return false;
-    }
+            if (!select.value) {
+                alert("Selecciona primer un estat per al candidat.");
+                return false;
+            }
 
-    if (select.value === 'descartat') {
-        return confirm("Estàs segur que vols DESCARTAR a " + nom + "?\n\nSe li enviarà una notificació de canvi d'estat i quedarà bloquejat en gris dins d'aquesta oferta.");
-    }
+            if (select.value === 'descartat') {
+                return confirm("Estàs segur que vols DESCARTAR a " + nom + "?\n\nSe li enviarà una notificació de canvi d'estat i quedarà bloquejat en gris dins d'aquesta oferta.");
+            }
 
-    return true;
-}
-</script>
+            return true;
+        }
+
+        function aplicarFormat(comanda, valor = null) {
+            const editor = document.getElementById('editor-descripcio');
+            editor.focus();
+            document.execCommand(comanda, false, valor);
+        }
+
+        // Sincronitzar el contingut de l'editor visual amb el camp ocult abans d'enviar
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                const editor = this.querySelector('#editor-descripcio');
+                const hiddenInput = this.querySelector('#input-descripcio-ocult');
+                if (editor && hiddenInput) {
+                    const textPla = editor.innerText.trim();
+                    if (textPla === '') {
+                        e.preventDefault();
+                        alert("Si us plau, escriu la descripció de l'oferta.");
+                        editor.focus();
+                        return;
+                    }
+                    hiddenInput.value = editor.innerHTML;
+                }
+            });
+        });
+    </script>
 
 </body>
+
 </html>

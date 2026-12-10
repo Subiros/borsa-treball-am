@@ -123,7 +123,11 @@ $hi_ha_filtres = ($q !== '' || $ubicacio !== '' || $amb_sou || $nomes_obertes);
                     <?php endif; ?>
                 </div>
 
-                <p class="text-clamp-3"><?= htmlspecialchars($oferta['descripcio']) ?></p>
+                <p class="text-clamp-3"><?php
+                    $resum_pla = trim(preg_replace('/\s+/', ' ', strip_tags(html_entity_decode($oferta['descripcio']))));
+                    echo htmlspecialchars(mb_strimwidth($resum_pla, 0, 180, '...'));
+                    ?>
+                </p>
 
                 <div class="card-footer">
                     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
