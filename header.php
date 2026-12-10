@@ -1,6 +1,7 @@
 <?php
 $pagina_actual = basename($_SERVER['PHP_SELF']);
 ?>
+<link rel="icon" type="image/jpg" href="favicon.jpg"></header>
 <header>
     <div class="container">
         <a href="index.php" class="logo">Borsa de Treball: Aula Magna</a>

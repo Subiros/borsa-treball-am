@@ -122,6 +122,7 @@ function urlPaginacioAdmin(array $nous_params): string {
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
         <div>
             <h1 style="margin-bottom: 4px;">Panell d'Administració</h1>
+            <a href="admin_correu.php" class="btn" style="padding: 8px 16px; font-size: 0.9rem;">✉ Enviar correu als usuaris</a>
             <p class="subtitle" style="margin-bottom: 0;">Gestió global d'usuaris, empreses i ofertes.</p>
         </div>
 
