@@ -11,9 +11,9 @@ $missatge = '';
 
 // Obtenir dades de l'oferta
 $stmt = $pdo->prepare("
-    SELECT o.*, u.nom AS empresa_nom 
-    FROM ofertes o 
-    JOIN usuaris u ON o.empresa_id = u.id 
+    SELECT o.*, u.nom AS empresa_nom, u.verificada AS empresa_verificada
+    FROM ofertes o
+    JOIN usuaris u ON o.empresa_id = u.id
     WHERE o.id = ?
 ");
 $stmt->execute([$oferta_id]);
@@ -127,9 +127,11 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
                 <div>
                     <h1><?= htmlspecialchars($oferta['titol']) ?></h1>
-                    <p class="subtitle" style="margin-bottom: 0;">
-                        Publicada per <strong><?= htmlspecialchars($oferta['empresa_nom']) ?></strong> ·
-                        <?= $total_inscrits ?> <?= $total_inscrits == 1 ? 'inscrit' : 'inscrits' ?>
+                    <p class="subtitle" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <strong><?= htmlspecialchars($oferta['empresa_nom']) ?></strong>
+                        <?php if ($oferta['empresa_verificada'] == 1): ?>
+                            <?php include 'badge_verificada.php'; ?>
+                        <?php endif; ?>
                     </p>
                 </div>
                 <?php if ($tancada): ?>

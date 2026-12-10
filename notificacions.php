@@ -180,7 +180,7 @@ if (isset($_GET['id']) && is_numeric($_GET['id'])) {
 
             <?php if (!empty($notif_seleccionada['enllac']) && $notif_seleccionada['enllac'] !== 'perfil.php'): ?>
                 <div style="margin-bottom: 16px;">
-                    <a href="<?= htmlspecialchars($notif_seleccionada['enllac']) ?>" class="btn">Veure detall relacionat →</a>
+                    <a href="<?= htmlspecialchars($notif_seleccionada['enllac']) ?>" class="btn">Veure usuari relacionat →</a>
                 </div>
             <?php endif; ?>
 

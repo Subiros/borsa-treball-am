@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <header>
     <div class="container">
-        <a href="index.php" class="logo">BorsaTreball.</a>
+        <a href="index.php" class="logo">Inicia Sessió a la Borsa</a>
         <nav><a href="index.php">Tornar a les ofertes</a></nav>
     </div>
 </header>

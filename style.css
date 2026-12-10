@@ -555,3 +555,18 @@ nav a.active {
     border-radius: 6px;
     margin: 0 !important;
 }
+
+/* Insígnia d'empresa verificada */
+.badge-verified {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #eff6ff;
+    color: #1e3a5f;
+    border: 1px solid #bfdbfe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    vertical-align: middle;
+}

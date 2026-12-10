@@ -10,7 +10,7 @@ $candidat_actual_id = (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'ca
 
 // Construir la consulta dinàmicament
 $sql = "
-    SELECT o.*, u.nom AS empresa_nom,
+    SELECT o.*, u.nom AS empresa_nom, u.verificada AS empresa_verificada,
     (SELECT COUNT(*) FROM candidatures c WHERE c.oferta_id = o.id) AS total_inscrits,
     (SELECT COUNT(*) FROM candidatures c WHERE c.oferta_id = o.id AND c.candidat_id = :cid) AS ja_inscrit
     FROM ofertes o 
@@ -110,9 +110,12 @@ $hi_ha_filtres = ($q !== '' || $ubicacio !== '' || $amb_sou || $nomes_obertes);
                                 <?= htmlspecialchars($oferta['titol']) ?>
                             </a>
                         </h3>
-                        <p class="subtitle" style="margin-bottom: 12px;">
-                            <strong><?= htmlspecialchars($oferta['empresa_nom']) ?></strong> · <?= htmlspecialchars($oferta['ubicacio']) ?>
-                            <?= !empty($oferta['sou']) ? ' · ' . htmlspecialchars($oferta['sou']) : '' ?>
+                        <p class="subtitle" style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <strong><?= htmlspecialchars($oferta['empresa_nom']) ?></strong>
+                            <?php if ($oferta['empresa_verificada'] == 1): ?>
+                                <?php include 'badge_verificada.php'; ?>
+                            <?php endif; ?>
+                            <span>· <?= htmlspecialchars($oferta['ubicacio']) ?><?= !empty($oferta['sou']) ? ' · ' . htmlspecialchars($oferta['sou']) : '' ?></span>
                         </p>
                     </div>
                     <?php if ($tancada): ?>
