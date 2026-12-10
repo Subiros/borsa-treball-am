@@ -146,40 +146,7 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 ?>
 
                 <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
-                    <strong>Candidats inscrits (<?= count($candidats) ?>):</strong>
-                    <?php if (empty($candidats)): ?>
-                        <p class="subtitle" style="margin-top: 5px; margin-bottom: 0;">Cap candidat inscrit de moment.</p>
-                    <?php else: ?>
-                        <ul style="list-style: none; margin-top: 10px;">
-                            <?php foreach ($candidats as $cand): ?>
-                                <?php $respostes = !empty($cand['respostes']) ? json_decode($cand['respostes'], true) : []; ?>
-                                <li style="padding: 12px 0; border-bottom: 1px solid #f4f4f5;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                        <div>
-                                            <strong><?= htmlspecialchars($cand['nom']) ?></strong> 
-                                            <span style="color: var(--muted); font-size: 0.9rem;">(<?= htmlspecialchars($cand['email']) ?>)</span>
-                                        </div>
-                                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                            <a href="veure_perfil.php?id=<?= $cand['candidat_id'] ?>" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.85rem;">Veure perfil</a>
-                                            <a href="<?= htmlspecialchars($cand['cv_ruta']) ?>" target="_blank" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.85rem;">Veure CV (PDF)</a>
-                                        </div>
-                                    </div>
-
-                                    <!-- Mostrar respostes a les preguntes si n'hi ha -->
-                                    <?php if (!empty($respostes)): ?>
-                                        <div class="respostes-box">
-                                            <?php foreach ($respostes as $r): ?>
-                                                <div style="margin-bottom: 4px;">
-                                                    <span style="color: var(--muted);"><?= htmlspecialchars($r['pregunta']) ?>:</span> 
-                                                    <strong><?= htmlspecialchars($r['resposta']) ?></strong>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    <?php endif; ?>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
+                    <strong>Candidats inscrits: <?= count($candidats) ?></strong>
                 </div>
             </div>
         <?php endforeach; ?>
