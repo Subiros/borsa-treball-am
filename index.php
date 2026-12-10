@@ -102,7 +102,7 @@ $hi_ha_filtres = ($q !== '' || $ubicacio !== '' || $amb_sou || $nomes_obertes);
             $avui = date('Y-m-d');
             $tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
             ?>
-            <div class="card card-clickable" onclick="window.location.href='oferta.php?id=<?= $oferta['id'] ?>'">
+            <div class="card card-clickable oferta-reveal" onclick="window.location.href='oferta.php?id=<?= $oferta['id'] ?>'">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
                     <div>
                         <h3>
@@ -147,15 +147,31 @@ $hi_ha_filtres = ($q !== '' || $ubicacio !== '' || $amb_sou || $nomes_obertes);
     <?php endif; ?>
 </div>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    const targetes = document.querySelectorAll('.container .card');
+function iniciarAnimacioOfertes() {
+    const targetes = document.querySelectorAll('.container .card.oferta-reveal');
     if (!targetes.length || !('IntersectionObserver' in window)) return;
 
+    // 1. Reiniciem estat per assegurar que arrenquen des de opacity: 0
+    let indexInicial = 0;
+    targetes.forEach(card => {
+        card.classList.remove('is-visible');
+        card.style.transitionDelay = '0ms';
+        card.offsetHeight; // Força al navegador a registrar l'estat ocult
+
+        const rect = card.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+            card.style.transitionDelay = `${indexInicial * 75}ms`;
+            indexInicial++;
+        }
+    });
+
+    // 2. Activem l'observador perquè les mostri progressivament
     const observador = new IntersectionObserver((entrades) => {
         entrades.forEach(entrada => {
             if (entrada.isIntersecting) {
                 entrada.target.classList.add('is-visible');
             } else {
+                entrada.target.style.transitionDelay = '0ms';
                 entrada.target.classList.remove('is-visible');
             }
         });
@@ -164,16 +180,11 @@ document.addEventListener('DOMContentLoaded', () => {
         rootMargin: '0px 0px -10px 0px'
     });
 
-    targetes.forEach(card => {
-        card.classList.add('oferta-reveal');
-        const rect = card.getBoundingClientRect();
-        // Les que ja són visibles en carregar es mostren directament sense parpellejar
-        if (rect.top < window.innerHeight && rect.bottom > 0) {
-            card.classList.add('is-visible');
-        }
-        observador.observe(card);
-    });
-});
+    targetes.forEach(card => observador.observe(card));
+}
+
+// S'executa tant el primer cop com en recarregar (F5) o tornar enrere
+window.addEventListener('pageshow', iniciarAnimacioOfertes);
 </script>
 
 </body>

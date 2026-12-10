@@ -486,6 +486,96 @@ body {
         margin-top: 15px;
     }
 }
+
+/* TRANSICIÓ ENTRE PÀGINES */
+
+.page-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+
+    background: #10213b;
+
+    opacity: 0;
+    visibility: hidden;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition:
+        opacity .55s ease,
+        visibility .55s ease;
+}
+
+.page-transition.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.page-transition-content {
+    color: white;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(15px);
+    transition: all .4s ease .15s;
+}
+
+.page-transition.active .page-transition-content {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.transition-loader {
+    width: 42px;
+    height: 42px;
+    border: 3px solid rgba(255,255,255,.2);
+    border-top-color: white;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: spin .8s linear infinite;
+}
+
+.page-transition-content p {
+    font-size: 13px;
+    letter-spacing: 1px;
+    font-weight: 600;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* SORTIDA DEL QUADRE */
+
+.home-card.leaving {
+    animation: cardLeaving .65s cubic-bezier(.65,0,.35,1) forwards;
+}
+
+@keyframes cardLeaving {
+    to {
+        opacity: 0;
+        transform: scale(1.035);
+        filter: blur(5px);
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    .page-transition,
+    .page-transition-content {
+        transition: none;
+    }
+
+    .home-card.leaving {
+        animation: none;
+    }
+
+    .transition-loader {
+        animation: none;
+    }
+}
 </style>
 </head>
 
@@ -512,19 +602,17 @@ body {
             amb empreses i troba l'oportunitat que estàs buscant.
         </p>
 
-        <a href="index.php" class="home-button">
+        <a href="index.php" class="home-button" id="enterButton">
 
             Anar a les ofertes
 
             <svg viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor"
-                 stroke-width="2"
-                 stroke-linecap="round"
-                 stroke-linejoin="round">
-
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round">
                 <path d="M5 12h14"/>
                 <path d="m12 5 7 7-7 7"/>
-
             </svg>
 
         </a>
@@ -631,6 +719,51 @@ body {
     </section>
 
 </main>
+<div class="page-transition" id="pageTransition">
+    <div class="page-transition-content">
+        <div class="transition-loader"></div>
+        <p>Carregant les ofertes...</p>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
 
+    const button = document.getElementById('enterButton');
+    const transition = document.getElementById('pageTransition');
+    const card = document.querySelector('.home-card');
+
+    if (!button || !transition || !card) return;
+
+    button.addEventListener('click', function(e) {
+
+        // Respectar els clics amb modificadors i altres pestanyes
+        if (
+            e.button !== 0 ||
+            e.ctrlKey ||
+            e.metaKey ||
+            e.shiftKey ||
+            e.altKey ||
+            button.target === '_blank'
+        ) {
+            return;
+        }
+
+        e.preventDefault();
+
+        const destination = button.href;
+
+        button.style.pointerEvents = 'none';
+
+        card.classList.add('leaving');
+        transition.classList.add('active');
+
+        setTimeout(function() {
+            window.location.href = destination;
+        }, 650);
+
+    });
+
+});
+</script>
 </body>
 </html>

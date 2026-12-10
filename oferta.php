@@ -163,7 +163,6 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
 
             <!-- Descripció completa -->
             <h3 style="margin-top: 24px;">Descripció del lloc</h3>
-            <h3 style="margin-top: 24px;">Descripció del lloc</h3>
             <div class="descripcio-formatada" style="margin-bottom: 28px; line-height: 1.65;">
                 <?php
                 $desc_neta = netejarHtmlOferta($oferta['descripcio']);

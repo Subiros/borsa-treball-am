@@ -90,6 +90,7 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <h1 style="margin-bottom: 4px;">Les meves ofertes</h1>
             <p class="subtitle" style="margin-bottom: 0;">Gestiona les teves vacants i revisa els candidats.</p>
         </div>
+        <?php include __DIR__ . '/promo_empreses/cartell_empreses.php'; ?>
         <a href="gestionar_oferta.php" class="btn">+ Nova oferta</a>
     </div>
 
