@@ -28,10 +28,11 @@ if (!$candidat) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['enviar_missatge'])) {
     $text_missatge = trim($_POST['missatge_text']);
     if ($text_missatge !== '') {
-        $remitent = $_SESSION['nom'];
-        $titol_notif = "Missatge de " . $remitent;
-        $stmtNotif = $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, NULL)");
-        $stmtNotif->execute([$candidat_id, $titol_notif, $text_missatge]);
+        $remitent_id = (int)$_SESSION['usuari_id'];
+        $remitent_nom = $_SESSION['nom'];
+        $titol_notif = "Missatge de " . $remitent_nom;
+        $stmtNotif = $pdo->prepare("INSERT INTO notificacions (usuari_id, remitent_id, titol, missatge, enllac) VALUES (?, ?, ?, ?, NULL)");
+        $stmtNotif->execute([$candidat_id, $remitent_id, $titol_notif, $text_missatge]);
         $missatge_estat = "Missatge enviat! El candidat rebrà una notificació.";
     }
 }
