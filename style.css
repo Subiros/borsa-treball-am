@@ -55,21 +55,44 @@ header .container {
     color: #ffffff;
 }
 
-nav {
+header nav {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 18px;
 }
 
-nav a {
+header nav > a {
+    position: relative;
     text-decoration: none;
     color: rgba(255, 255, 255, 0.82);
     font-size: 0.95rem;
+    padding-bottom: 6px;
     transition: color 0.2s;
 }
 
-nav a:hover {
+header nav > a:hover,
+header nav > a.active {
     color: #ffffff;
+}
+
+header nav > a.active {
+    font-weight: 600;
+    border-bottom: none !important;
+}
+
+/* Indicador dinàmic lliscant del menú superior */
+.nav-sliding-line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2.5px;
+    background: #ffffff;
+    border-radius: 2px;
+    pointer-events: none;
+    transition: transform 0.28s cubic-bezier(0.25, 1, 0.5, 1), width 0.28s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s;
+    opacity: 0;
 }
 
 /* Targetes i Formularis */
@@ -77,7 +100,6 @@ nav a:hover {
     background: var(--surface);
     border: 1px solid var(--border);
     border-top: 3px solid var(--brand);
-    /* Línia superior corporativa subtil */
     border-radius: 8px;
     padding: 20px;
     margin-bottom: 18px;
@@ -118,7 +140,6 @@ select {
     border: 1px solid var(--border);
     border-radius: 6px;
     font-size: 16px;
-    /* Evita que iOS faci zoom automàtic en clicar un input */
     font-family: inherit;
     background: var(--surface);
 }
@@ -198,7 +219,7 @@ button:hover,
     }
 
     /* Apila el selector de fitxer i el botó d'inscriure's */
-    .card form>div {
+    .card form > div {
         flex-direction: column;
         align-items: stretch !important;
     }
@@ -218,7 +239,6 @@ button:hover,
     .card ul li .btn {
         width: 100%;
     }
-
 }
 
 /* Línia de càrrega superior quan s'envia un formulari */
@@ -380,6 +400,7 @@ img.avatar-large {
     display: inline-flex;
     align-items: center;
 }
+
 .notif-bell-btn {
     background: transparent !important;
     border: none;
@@ -390,9 +411,11 @@ img.avatar-large {
     align-items: center;
     cursor: pointer;
 }
+
 .notif-bell-btn:hover {
     opacity: 0.85;
 }
+
 .notif-badge {
     position: absolute;
     top: -2px;
@@ -409,6 +432,7 @@ img.avatar-large {
     justify-content: center;
     padding: 0 4px;
 }
+
 .notif-popup {
     display: none;
     position: absolute;
@@ -425,9 +449,11 @@ img.avatar-large {
     z-index: 1000;
     overflow: hidden;
 }
+
 .notif-popup.open {
     display: block;
 }
+
 .notif-popup-header {
     display: flex;
     justify-content: space-between;
@@ -437,6 +463,7 @@ img.avatar-large {
     border-bottom: 1px solid var(--border);
     font-size: 0.9rem;
 }
+
 .notif-mark-btn {
     background: transparent !important;
     color: var(--brand) !important;
@@ -444,34 +471,41 @@ img.avatar-large {
     font-size: 0.8rem !important;
     text-decoration: underline;
 }
+
 .notif-popup-body {
     max-height: 360px;
     overflow-y: auto;
 }
+
 .notif-empty {
     padding: 24px 16px;
     text-align: center;
     color: var(--muted);
     font-size: 0.9rem;
 }
+
 .notif-item {
     padding: 12px 14px;
     border-bottom: 1px solid var(--border);
     font-size: 0.88rem;
 }
+
 .notif-item.unread {
     background: #f0f7ff;
     border-left: 3px solid var(--brand);
 }
+
 .notif-title {
     font-weight: 600;
     margin-bottom: 3px;
 }
+
 .notif-msg {
     color: var(--text);
     line-height: 1.4;
     margin-bottom: 6px;
 }
+
 .notif-footer {
     display: flex;
     justify-content: space-between;
@@ -479,6 +513,7 @@ img.avatar-large {
     font-size: 0.78rem;
     color: var(--muted);
 }
+
 .notif-footer a {
     color: var(--brand) !important;
     font-weight: 600;
@@ -492,6 +527,7 @@ img.avatar-large {
     margin-top: 18px;
     flex-wrap: wrap;
 }
+
 .page-link {
     padding: 6px 12px;
     border: 1px solid var(--border);
@@ -500,18 +536,11 @@ img.avatar-large {
     color: var(--text);
     font-size: 0.88rem;
 }
+
 .page-link.active {
     background: var(--brand);
     color: #ffffff;
-    border-color: var(--brand);
     font-weight: 600;
-}
-
-nav a.active {
-    color: #ffffff;
-    font-weight: 600;
-    border-bottom: 2px solid #ffffff;
-    padding-bottom: 2px;
 }
 
 /* Barra de cerca en una sola línia (blindada) */
@@ -584,7 +613,6 @@ nav a.active {
     transform: translateY(0);
 }
 
-/* Respecta la preferència del sistema si l'usuari té animacions reduïdes */
 @media (prefers-reduced-motion: reduce) {
     .oferta-reveal {
         opacity: 1;
