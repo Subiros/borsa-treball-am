@@ -190,17 +190,7 @@ $candidatures = $pdo->query("
 
 <body>
 
-    <header>
-        <div class="container">
-            <a href="index.php" class="logo">Panel d'administrador Borsa de Treball<span
-                    style="font-size: 0.75rem; font-weight: 400; color: var(--muted);">ADMIN</span></a>
-            <nav>
-                <a href="index.php">Veure Web Pública</a>
-                <?php include 'notificacions_widget.php'; ?>
-                <a href="logout.php">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
-            </nav>
-        </div>
-    </header>
+    <?php include 'header.php'; ?>
 
     <div class="container">
         <h1>Gestió del Sistema</h1>

@@ -75,23 +75,7 @@ $totes_notifs = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
 </head>
 <body>
 
-<header>
-    <div class="container">
-        <a href="index.php" class="logo">BorsaTreball.</a>
-        <nav>
-            <a href="index.php">Ofertes</a>
-            <?php if ($_SESSION['rol'] === 'empresa'): ?>
-                <a href="empresa.php">Panell Empresa</a>
-            <?php elseif ($_SESSION['rol'] === 'candidat'): ?>
-                <a href="perfil.php">El meu perfil</a>
-            <?php elseif ($_SESSION['rol'] === 'admin'): ?>
-                <a href="admin.php">Panell Admin</a>
-            <?php endif; ?>
-            <?php include 'notificacions_widget.php'; ?>
-            <a href="logout.php">Sortir</a>
-        </nav>
-    </div>
-</header>
+<?php include 'header.php'; ?>
 
 <div class="container">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">

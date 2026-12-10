@@ -51,17 +51,7 @@ $experiencies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 </head>
 <body>
 
-<header>
-    <div class="container">
-        <a href="index.php" class="logo">BorsaTreball.</a>
-        <nav>
-            <a href="<?= $_SESSION['rol'] === 'admin' ? 'admin.php' : 'empresa.php' ?>">← Tornar al Panell</a>
-            <?php include 'notificacions_widget.php'; ?>
-            <?php include 'notificacions_widget.php'; ?>
-            <a href="logout.php">Sortir</a>
-        </nav>
-    </div>
-</header>
+<?php include 'header.php'; ?>
 
 <div class="container">
     <?php if ($missatge_estat): ?>

@@ -143,7 +143,7 @@ button,
     font-weight: 500;
     text-decoration: none;
     text-align: center;
-    transition: 1s;
+    transition: 50ms;
 }
 
 button:hover,
@@ -218,7 +218,8 @@ button:hover,
     .card ul li .btn {
         width: 100%;
     }
-} /* <-- AQUÍ ES TANCA EL @MEDIA DE MÒBIL */
+
+}
 
 /* Línia de càrrega superior quan s'envia un formulari */
 #loading-bar {
@@ -504,4 +505,53 @@ img.avatar-large {
     color: #ffffff;
     border-color: var(--brand);
     font-weight: 600;
+}
+
+nav a.active {
+    color: #ffffff;
+    font-weight: 600;
+    border-bottom: 2px solid #ffffff;
+    padding-bottom: 2px;
+}
+
+/* Barra de cerca en una sola línia (blindada) */
+.search-bar-main {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 6px 5px 14px;
+    gap: 8px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.search-bar-main:focus-within {
+    border-color: var(--brand);
+}
+
+.search-bar-main input {
+    border: none !important;
+    margin-bottom: 0 !important;
+    padding: 8px 4px;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    background: transparent !important;
+}
+
+.search-bar-main input:focus {
+    outline: none !important;
+}
+
+.btn-search-submit {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    padding: 8px 18px;
+    font-size: 0.9rem;
+    border-radius: 6px;
+    margin: 0 !important;
 }

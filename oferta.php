@@ -115,22 +115,7 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
 
 <body>
 
-    <header>
-        <div class="container">
-            <a href="index.php" class="logo">Oferta de Treball - Borsa de Treball</a>
-            <nav>
-                <a href="index.php">← Tornar a les ofertes</a>
-                <?php if (isset($_SESSION['usuari_id'])): ?>
-                    <?php if ($_SESSION['rol'] === 'empresa'): ?>
-                        <a href="empresa.php">Panell Empresa</a>
-                    <?php endif; ?>
-                    <a href="logout.php">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
-                <?php else: ?>
-                    <a href="auth.php">Accedir</a>
-                <?php endif; ?>
-            </nav>
-        </div>
-    </header>
+    <?php include 'header.php'; ?>
 
     <div class="container">
         <?php if ($missatge): ?>

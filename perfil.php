@@ -166,24 +166,7 @@ $historial = $stmtHist->fetchAll(PDO::FETCH_ASSOC);
 
 <body>
 
-    <header>
-        <div class="container">
-            <a href="index.php" class="logo">BorsaTreball.</a>
-            <nav>
-                <a href="index.php">Ofertes</a>
-                <a href="perfil.php" class="nav-profile" style="color: #fff; font-weight: 600;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                    El meu perfil
-                </a>
-                <?php include 'notificacions_widget.php'; ?>
-                <a href="logout.php">Sortir</a>
-            </nav>
-        </div>
-    </header>
+    <?php include 'header.php'; ?>
 
     <div class="container">
         <h1>El meu Perfil</h1>
