@@ -602,10 +602,8 @@ body {
             amb empreses i troba l'oportunitat que estàs buscant.
         </p>
 
-        <a href="index.php" class="home-button" id="enterButton">
-
+        <a href="ofertes" class="home-button" id="enterButton">
             Anar a les ofertes
-
             <svg viewBox="0 0 24 24" fill="none"
                 stroke="currentColor"
                 stroke-width="2"
@@ -614,7 +612,6 @@ body {
                 <path d="M5 12h14"/>
                 <path d="m12 5 7 7-7 7"/>
             </svg>
-
         </a>
 
         <div class="home-divider"></div>

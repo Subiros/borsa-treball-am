@@ -6,7 +6,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
     <div class="container">
         <a href="./" class="logo">Borsa de Treball: Aula Magna</a>
         <nav>
-            <a href="./" class="<?= ($pagina_actual === 'index.php' || $pagina_actual === 'oferta.php') ? 'active' : '' ?>">Ofertes</a>
+            <a href="/ofertes" class="<?= ($pagina_actual === 'index.php' || $pagina_actual === 'oferta.php') ? 'active' : '' ?>">Ofertes</a>
 
             <?php if (isset($_SESSION['usuari_id'])): ?>
                 <?php if ($_SESSION['rol'] === 'admin'): ?>
