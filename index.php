@@ -142,6 +142,35 @@ $hi_ha_filtres = ($q !== '' || $ubicacio !== '' || $amb_sou || $nomes_obertes);
         <?php endforeach; ?>
     <?php endif; ?>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const targetes = document.querySelectorAll('.container .card');
+    if (!targetes.length || !('IntersectionObserver' in window)) return;
+
+    const observador = new IntersectionObserver((entrades) => {
+        entrades.forEach(entrada => {
+            if (entrada.isIntersecting) {
+                entrada.target.classList.add('is-visible');
+            } else {
+                entrada.target.classList.remove('is-visible');
+            }
+        });
+    }, {
+        threshold: 0.06,
+        rootMargin: '0px 0px -10px 0px'
+    });
+
+    targetes.forEach(card => {
+        card.classList.add('oferta-reveal');
+        const rect = card.getBoundingClientRect();
+        // Les que ja són visibles en carregar es mostren directament sense parpellejar
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+            card.classList.add('is-visible');
+        }
+        observador.observe(card);
+    });
+});
+</script>
 
 </body>
 </html>
