@@ -25,10 +25,10 @@ if (!$oferta) {
 }
 
 // Comprovar permisos de visibilitat si l'oferta encara no està validada
-$es_pendent = (isset($oferta['validada']) && (int)$oferta['validada'] === 0);
+$es_pendent = (isset($oferta['validada']) && (int) $oferta['validada'] === 0);
 if ($es_pendent) {
     $es_admin = (isset($_SESSION['rol']) && $_SESSION['rol'] === 'admin');
-    $es_propietaria = (isset($_SESSION['usuari_id']) && (int)$_SESSION['usuari_id'] === (int)$oferta['empresa_id']);
+    $es_propietaria = (isset($_SESSION['usuari_id']) && (int) $_SESSION['usuari_id'] === (int) $oferta['empresa_id']);
 
     if (!$es_admin && !$es_propietaria) {
         header("Location: index.php");
@@ -100,15 +100,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
                         // Detectar automàticament l'arrel del projecte tant si oferta.php és a l'arrel com en una subcarpeta
                         $arrel_projecte = file_exists(__DIR__ . '/uploads') ? __DIR__ : dirname(__DIR__);
                         $carpeta_fisica = defined('RUTA_UPLOADS_FISICA') ? RUTA_UPLOADS_FISICA : $arrel_projecte . '/uploads/';
-                        $carpeta_web    = defined('RUTA_UPLOADS_WEB') ? RUTA_UPLOADS_WEB : '/uploads/';
+                        $carpeta_web = defined('RUTA_UPLOADS_WEB') ? RUTA_UPLOADS_WEB : '/uploads/';
 
                         if (!is_dir($carpeta_fisica)) {
                             mkdir($carpeta_fisica, 0755, true);
                         }
 
-                        $nom_arxiu   = 'cv_' . $candidat_id . '_' . $oferta_id . '_' . time() . '.pdf';
+                        $nom_arxiu = 'cv_' . $candidat_id . '_' . $oferta_id . '_' . time() . '.pdf';
                         $ruta_fisica = $carpeta_fisica . $nom_arxiu;
-                        $ruta_web    = $carpeta_web . $nom_arxiu;
+                        $ruta_web = $carpeta_web . $nom_arxiu;
 
                         if (move_uploaded_file($_FILES['cv']['tmp_name'], $ruta_fisica)) {
                             $ruta_final_web = $ruta_web;
@@ -187,7 +187,8 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
 
         <?php if ($es_pendent): ?>
             <div class="alert" style="background: #fef3c7; color: #92400e; border-color: #fde68a;">
-                ⏳ Aquesta oferta encara està <strong>pendent de validació</strong> per part d'un administrador i no és visible al públic.
+                ⏳ Aquesta oferta encara està <strong>pendent de validació</strong> per part d'un administrador i no és
+                visible al públic.
             </div>
         <?php endif; ?>
 
@@ -204,7 +205,8 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                     </p>
                 </div>
                 <?php if ($es_pendent): ?>
-                    <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⏳ Pendent de validar</span>
+                    <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⏳ Pendent de
+                        validar</span>
                 <?php elseif ($tancada): ?>
                     <span class="badge badge-closed">Inscripció tancada</span>
                 <?php else: ?>
@@ -269,18 +271,81 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                                 <?php endforeach; ?>
                             <?php endif; ?>
 
-                            <label style="font-size: 0.92rem; font-weight: 500; display: block; margin-bottom: 6px;">
-                                Adjunta el teu currículum (PDF) *
+                            <!-- Selecció d'origen del CV -->
+                            <label style="font-size: 0.92rem; font-weight: 600; display: block; margin-bottom: 8px;">
+                                Currículum (PDF) *
                             </label>
-                            <input type="file" name="cv" accept=".pdf" required>
+
+                            <?php if (!empty($docs_perfil)): ?>
+                                <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;">
+                                    <label
+                                        style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.92rem;">
+                                        <input type="radio" name="origen_cv" value="perfil" checked style="width: auto; margin: 0;"
+                                            onchange="canviarOrigenCV()">
+                                        Arxius desats al meu perfil
+                                    </label>
+                                    <label
+                                        style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.92rem;">
+                                        <input type="radio" name="origen_cv" value="dispositiu" style="width: auto; margin: 0;"
+                                            onchange="canviarOrigenCV()">
+                                        Pujar des del dispositiu
+                                    </label>
+                                </div>
+
+                                <!-- Selector d'arxius desats -->
+                                <div id="bloc-cv-perfil" style="margin-bottom: 14px;">
+                                    <select name="document_perfil_id" id="select-doc-perfil" required>
+                                        <?php foreach ($docs_perfil as $d): ?>
+                                            <option value="<?= $d['id'] ?>"><?= htmlspecialchars($d['titol']) ?>.pdf</option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <!-- Input pujar des del dispositiu -->
+                                <div id="bloc-cv-dispositiu" style="display: none; margin-bottom: 14px;">
+                                    <input type="file" name="cv" id="input-cv-file" accept=".pdf">
+                                    <label
+                                        style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--muted); cursor: pointer;">
+                                        <input type="checkbox" name="desar_al_perfil" value="1" style="width: auto; margin: 0;">
+                                        Desar aquest CV també al meu perfil
+                                    </label>
+                                </div>
+                            <?php else: ?>
+                                <input type="hidden" name="origen_cv" value="dispositiu">
+                                <input type="file" name="cv" accept=".pdf" required>
+                                <label
+                                    style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; cursor: pointer;">
+                                    <input type="checkbox" name="desar_al_perfil" value="1" style="width: auto; margin: 0;">
+                                    Desar aquest CV al meu perfil per a properes ofertes
+                                </label>
+                            <?php endif; ?>
 
                             <button type="submit" name="inscriure">Enviar candidatura</button>
                         </form>
+
+                        <script>
+                            function canviarOrigenCV() {
+                                const seleccionat = document.querySelector('input[name="origen_cv"]:checked');
+                                if (!seleccionat) return;
+
+                                const esPerfil = seleccionat.value === 'perfil';
+                                const blocPerfil = document.getElementById('bloc-cv-perfil');
+                                const blocDisp = document.getElementById('bloc-cv-dispositiu');
+                                const selectPerfil = document.getElementById('select-doc-perfil');
+                                const inputFile = document.getElementById('input-cv-file');
+
+                                blocPerfil.style.display = esPerfil ? 'block' : 'none';
+                                blocDisp.style.display = esPerfil ? 'none' : 'block';
+                                selectPerfil.required = esPerfil;
+                                inputFile.required = !esPerfil;
+                            }
+                        </script>
                     <?php endif; ?>
                 <?php else: ?>
                     <p class="subtitle">Estàs navegant amb un compte de tipus
                         <strong><?= htmlspecialchars($_SESSION['rol']) ?></strong>. Només els candidats es poden inscriure a
-                        les ofertes.</p>
+                        les ofertes.
+                    </p>
                 <?php endif; ?>
             </div>
         </div>
