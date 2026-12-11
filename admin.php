@@ -37,6 +37,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_verificada']))
     $missatge = $nou_estat_verif === 1 ? "Empresa marcada com a verificada." : "S'ha retirat la verificació de l'empresa.";
 }
 
+// 4. Validar i publicar una oferta pendent
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['validar_oferta'])) {
+    $oferta_val_id = (int)$_POST['oferta_id'];
+
+    $stmtInfo = $pdo->prepare("
+        SELECT o.titol, o.empresa_id, u.nom AS empresa_nom, u.email AS empresa_email
+        FROM ofertes o
+        JOIN usuaris u ON o.empresa_id = u.id
+        WHERE o.id = ?
+    ");
+    $stmtInfo->execute([$oferta_val_id]);
+    $infoOf = $stmtInfo->fetch(PDO::FETCH_ASSOC);
+
+    if ($infoOf) {
+        $pdo->prepare("UPDATE ofertes SET validada = 1 WHERE id = ?")->execute([$oferta_val_id]);
+
+        // Avisar l'empresa (notificació interna + correu electrònic)
+        $titol_av = "Oferta validada i publicada: " . $infoOf['titol'];
+        $cos_av = "Hola " . $infoOf['empresa_nom'] . ",\n\n"
+                . "La teva oferta «" . $infoOf['titol'] . "» ha estat revisada i aprovada per l'administrador. Ja és visible públicament per a tots els candidats.\n\n"
+                . "Pots veure-la aquí: https://borsa.aulamagna.es/oferta?id=" . $oferta_val_id;
+
+        $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)")
+            ->execute([$infoOf['empresa_id'], $titol_av, $cos_av, "oferta.php?id=" . $oferta_val_id]);
+
+        $remitent = "efren@aulamagna.es";
+        $headers  = "MIME-Version: 1.0\r\n";
+        $headers .= "Content-type: text/plain; charset=UTF-8\r\n";
+        $headers .= "From: Borsa de Treball Aula Magna <" . $remitent . ">\r\n";
+        @mail($infoOf['empresa_email'], '=?UTF-8?B?' . base64_encode($titol_av) . '?=', $cos_av, $headers, "-f" . $remitent);
+
+        $missatge = "L'oferta «" . $infoOf['titol'] . "» s'ha validat i publicat automàticament.";
+    }
+}
+
+// =========================================================
+// OFERTES PENDENTS DE VALIDACIÓ (validada = 0)
+// =========================================================
+$stmtPendents = $pdo->query("
+    SELECT o.id, o.titol, o.ubicacio, o.creada_el, u.nom AS empresa_nom, u.email AS empresa_email
+    FROM ofertes o
+    JOIN usuaris u ON o.empresa_id = u.id
+    WHERE o.validada = 0
+    ORDER BY o.creada_el ASC
+");
+$ofertes_pendents = $stmtPendents->fetchAll(PDO::FETCH_ASSOC);
+
 // =========================================================
 // PAGINACIÓ I FILTRES D'USUARIS I EMPRESES (10 per pàgina)
 // =========================================================
@@ -86,7 +133,7 @@ if ($pag_o > $total_pags_o) $pag_o = $total_pags_o;
 $offset_o = ($pag_o - 1) * $per_pagina;
 
 $stmtOf = $pdo->prepare("
-    SELECT o.id, o.titol, o.ubicacio, o.creada_el, u.nom AS empresa_nom
+    SELECT o.id, o.titol, o.ubicacio, o.creada_el, o.validada, u.nom AS empresa_nom
     FROM ofertes o
     JOIN usuaris u ON o.empresa_id = u.id
     ORDER BY o.creada_el DESC
@@ -131,6 +178,42 @@ function urlPaginacioAdmin(array $nous_params): string {
 
     <?php if ($missatge): ?>
         <div class="alert"><?= htmlspecialchars($missatge) ?></div>
+    <?php endif; ?>
+
+    <!-- =========================================================
+         OFERTES PENDENTS DE VALIDAR (només es mostra si n'hi ha)
+         ========================================================= -->
+    <?php if (!empty($ofertes_pendents)): ?>
+        <div class="card" style="border-top: 3px solid #d97706; background: #fffbeb;">
+            <h2 style="color: #92400e;">⏳ Ofertes pendents de validació (<?= count($ofertes_pendents) ?>)</h2>
+            <p class="subtitle">Aquestes ofertes pertanyen a empreses no verificades i no són visibles al públic fins que les aprovis.</p>
+
+            <?php foreach ($ofertes_pendents as $op): ?>
+                <div style="background: #ffffff; border: 1px solid #fde68a; border-radius: 6px; padding: 14px; margin-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <div>
+                            <strong style="font-size: 1.02rem;"><?= htmlspecialchars($op['titol']) ?></strong>
+                            <div style="font-size: 0.86rem; color: var(--muted); margin-top: 2px;">
+                                Empresa: <strong><?= htmlspecialchars($op['empresa_nom']) ?></strong> (<?= htmlspecialchars($op['empresa_email']) ?>) ·
+                                <?= htmlspecialchars($op['ubicacio']) ?> · <?= date('d/m/Y H:i', strtotime($op['creada_el'])) ?>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <a href="oferta.php?id=<?= $op['id'] ?>" target="_blank" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;">Previsualitzar</a>
+                            <form method="POST" style="margin: 0;">
+                                <input type="hidden" name="oferta_id" value="<?= $op['id'] ?>">
+                                <button type="submit" name="validar_oferta" style="background: #16a34a; padding: 6px 14px; font-size: 0.85rem;">✓ Validar i publicar</button>
+                            </form>
+                            <form method="POST" style="margin: 0;" onsubmit="return confirm('Segur que vols rebutjar i eliminar aquesta oferta?');">
+                                <input type="hidden" name="oferta_id" value="<?= $op['id'] ?>">
+                                <button type="submit" name="eliminar_oferta" class="btn-outline" style="padding: 6px 12px; font-size: 0.85rem; color: #dc2626;">Rebutjar</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
     <?php endif; ?>
 
     <!-- =========================================================
@@ -242,15 +325,26 @@ function urlPaginacioAdmin(array $nous_params): string {
                 <?php foreach ($ofertes as $of): ?>
                     <li style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap;">
                         <div>
-                            <a href="oferta.php?id=<?= $of['id'] ?>" style="font-weight: 600; color: var(--text); text-decoration: none;">
-                                <?= htmlspecialchars($of['titol']) ?>
-                            </a>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <a href="oferta.php?id=<?= $of['id'] ?>" style="font-weight: 600; color: var(--text); text-decoration: none;">
+                                    <?= htmlspecialchars($of['titol']) ?>
+                                </a>
+                                <?php if (isset($of['validada']) && (int)$of['validada'] === 0): ?>
+                                    <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⏳ Pendent de validar</span>
+                                <?php endif; ?>
+                            </div>
                             <div style="font-size: 0.85rem; color: var(--muted);">
                                 <?= htmlspecialchars($of['empresa_nom']) ?> · <?= htmlspecialchars($of['ubicacio']) ?> · <?= date('d/m/Y', strtotime($of['creada_el'])) ?>
                             </div>
                         </div>
 
-                        <div style="display: flex; gap: 8px; align-items: center;">
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <?php if (isset($of['validada']) && (int)$of['validada'] === 0): ?>
+                                <form method="POST" style="margin: 0;">
+                                    <input type="hidden" name="oferta_id" value="<?= $of['id'] ?>">
+                                    <button type="submit" name="validar_oferta" style="background: #16a34a; padding: 5px 10px; font-size: 0.84rem;">✓ Validar</button>
+                                </form>
+                            <?php endif; ?>
                             <a href="oferta.php?id=<?= $of['id'] ?>" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.84rem;">Veure</a>
                             <form method="POST" style="margin: 0;" onsubmit="return confirm('Eliminar aquesta oferta?');">
                                 <input type="hidden" name="oferta_id" value="<?= $of['id'] ?>">

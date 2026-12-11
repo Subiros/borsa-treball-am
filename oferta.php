@@ -24,13 +24,27 @@ if (!$oferta) {
     exit;
 }
 
+// Comprovar permisos de visibilitat si l'oferta encara no està validada
+$es_pendent = (isset($oferta['validada']) && (int)$oferta['validada'] === 0);
+if ($es_pendent) {
+    $es_admin = (isset($_SESSION['rol']) && $_SESSION['rol'] === 'admin');
+    $es_propietaria = (isset($_SESSION['usuari_id']) && (int)$_SESSION['usuari_id'] === (int)$oferta['empresa_id']);
+
+    if (!$es_admin && !$es_propietaria) {
+        header("Location: index.php");
+        exit;
+    }
+}
+
 $preguntes = !empty($oferta['preguntes']) ? json_decode($oferta['preguntes'], true) : [];
 $avui = date('Y-m-d');
 $tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
 
 // Processar inscripció del candidat
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
-    if ($tancada) {
+    if ($es_pendent) {
+        $missatge = "Aquesta oferta encara està pendent de validació per l'administrador.";
+    } elseif ($tancada) {
         $missatge = "El termini d'inscripció per a aquesta oferta ha finalitzat.";
     } elseif (!isset($_SESSION['usuari_id']) || $_SESSION['rol'] !== 'candidat') {
         $missatge = "Has d'iniciar sessió com a candidat per inscriure't.";
@@ -122,6 +136,12 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
             <div class="alert"><?= htmlspecialchars($missatge) ?></div>
         <?php endif; ?>
 
+        <?php if ($es_pendent): ?>
+            <div class="alert" style="background: #fef3c7; color: #92400e; border-color: #fde68a;">
+                ⏳ Aquesta oferta encara està <strong>pendent de validació</strong> per part d'un administrador i no és visible al públic.
+            </div>
+        <?php endif; ?>
+
         <div class="card">
             <div
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
@@ -134,7 +154,9 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                         <?php endif; ?>
                     </p>
                 </div>
-                <?php if ($tancada): ?>
+                <?php if ($es_pendent): ?>
+                    <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⏳ Pendent de validar</span>
+                <?php elseif ($tancada): ?>
                     <span class="badge badge-closed">Inscripció tancada</span>
                 <?php else: ?>
                     <span class="badge badge-open">Oferta oberta</span>

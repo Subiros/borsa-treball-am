@@ -11,6 +11,7 @@ $missatge = '';
 
 if (isset($_GET['msg'])) {
     if ($_GET['msg'] === 'creada') $missatge = "Oferta publicada correctament!";
+    if ($_GET['msg'] === 'pendent') $missatge = "Oferta enviada! Com que la teva empresa encara no està verificada, quedarà pendent de revisió per un administrador abans de fer-se pública.";
     if ($_GET['msg'] === 'editada') $missatge = "Oferta actualitzada correctament!";
 }
 
@@ -115,7 +116,9 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                     <?= htmlspecialchars($oferta['titol']) ?>
                                 </a>
                             </h3>
-                            <?php if ($tancada): ?>
+                            <?php if (isset($oferta['validada']) && (int)$oferta['validada'] === 0): ?>
+                                <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⏳ Pendent de validar</span>
+                            <?php elseif ($tancada): ?>
                                 <span class="badge badge-closed">Tancada</span>
                             <?php else: ?>
                                 <span class="badge badge-open">Activa</span>

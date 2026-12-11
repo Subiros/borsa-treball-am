@@ -88,13 +88,46 @@ if (!$es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_
         $oferta['descripcio'] = $descripcio;
         $oferta['preguntes'] = $preguntes_json ?? '[]';
     } else {
-        $stmtIns = $pdo->prepare("
-            INSERT INTO ofertes (empresa_id, titol, ubicacio, sou, horari, data_tancament, descripcio, preguntes, proces_actiu, proces_nom)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NULL)
-        ");
-        $stmtIns->execute([$empresa_id, $titol, $ubicacio, $sou, $horari, $data_tancament, $descripcio, $preguntes_json]);
+        // Comprovar si l'empresa està verificada
+        $stmtEmp = $pdo->prepare("SELECT verificada, nom, email FROM usuaris WHERE id = ?");
+        $stmtEmp->execute([$empresa_id]);
+        $emp_info = $stmtEmp->fetch(PDO::FETCH_ASSOC);
 
-        header("Location: index.php");
+        $es_verificada = ($emp_info && (int)$emp_info['verificada'] === 1) ? 1 : 0;
+
+        $stmtIns = $pdo->prepare("
+            INSERT INTO ofertes (empresa_id, titol, ubicacio, sou, horari, data_tancament, descripcio, preguntes, proces_actiu, proces_nom, validada)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)
+        ");
+        $stmtIns->execute([$empresa_id, $titol, $ubicacio, $sou, $horari, $data_tancament, $descripcio, $preguntes_json, $es_verificada]);
+
+        if ($es_verificada === 0) {
+            // Notificar i enviar correu a l'administrador
+            $stmtAdmin = $pdo->query("SELECT id, email FROM usuaris WHERE rol = 'admin' ORDER BY id ASC LIMIT 1");
+            $admin = $stmtAdmin->fetch(PDO::FETCH_ASSOC);
+
+            if ($admin) {
+                $titol_notif = "Nova oferta pendent de validar: " . $titol;
+                $cos_notif = "L'empresa no verificada «" . ($emp_info['nom'] ?? $_SESSION['nom']) . "» ha creat una nova oferta que requereix la teva aprovació:\n\n"
+                           . "Títol: " . $titol . "\n"
+                           . "Ubicació: " . $ubicacio . "\n\n"
+                           . "Revisa-la i valida-la al Panell d'Administració: https://borsa.aulamagna.es/admin";
+
+                $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)")
+                    ->execute([$admin['id'], $titol_notif, $cos_notif, "admin.php"]);
+
+                $remitent = "efren@aulamagna.es";
+                $headers  = "MIME-Version: 1.0\r\n";
+                $headers .= "Content-type: text/plain; charset=UTF-8\r\n";
+                $headers .= "From: Borsa de Treball Aula Magna <" . $remitent . ">\r\n";
+                @mail($admin['email'], '=?UTF-8?B?' . base64_encode($titol_notif) . '?=', $cos_notif, $headers, "-f" . $remitent);
+            }
+
+            header("Location: empresa.php?msg=pendent");
+            exit;
+        }
+
+        header("Location: empresa.php?msg=creada");
         exit;
     }
 }

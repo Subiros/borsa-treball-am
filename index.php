@@ -15,7 +15,7 @@ $sql = "
     (SELECT COUNT(*) FROM candidatures c WHERE c.oferta_id = o.id AND c.candidat_id = :cid) AS ja_inscrit
     FROM ofertes o 
     JOIN usuaris u ON o.empresa_id = u.id 
-    WHERE 1=1
+    WHERE o.validada = 1
 ";
 $params = [':cid' => $candidat_actual_id];
 
