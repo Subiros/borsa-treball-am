@@ -1,8 +1,13 @@
 <?php
 require __DIR__ . '/../config.php';
 
-if (!isset($_SESSION['usuari_id']) || $_SESSION['rol'] !== 'admin') {
-    header("Location: index.php");
+if (!isset($_SESSION['usuari_id'])) {
+    header("Location: /zona_candidat/auth");
+    exit;
+}
+
+if ($_SESSION['rol'] !== 'admin') {
+    header("Location: /ofertes");
     exit;
 }
 
@@ -144,6 +149,24 @@ $stmtOf->bindValue(':offset', $offset_o, PDO::PARAM_INT);
 $stmtOf->execute();
 $ofertes = $stmtOf->fetchAll(PDO::FETCH_ASSOC);
 
+// ACTIVAR / DESACTIVAR MODE MANTENIMENT
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar_manteniment'])) {
+    $actiu = isset($_POST['manteniment_actiu']) ? 1 : 0;
+    $hora  = trim($_POST['manteniment_hora'] ?? '');
+    $hora_db = ($hora !== '') ? $hora : null;
+
+    $stmtUpdMaint = $pdo->prepare("UPDATE configuracio_web SET manteniment_actiu = ?, manteniment_hora = ? WHERE id = 1");
+    $stmtUpdMaint->execute([$actiu, $hora_db]);
+
+    $missatge = $actiu
+        ? "Mode manteniment ACTIVAT" . ($hora_db ? " (tornada prevista: $hora_db)." : ".")
+        : "Mode manteniment DESACTIVAT. La web torna a ser pública.";
+}
+
+// Llegir estat actual per mostrar-lo al formulari
+$stmtGetMaint = $pdo->query("SELECT manteniment_actiu, manteniment_hora FROM configuracio_web WHERE id = 1");
+$estat_maint = $stmtGetMaint->fetch(PDO::FETCH_ASSOC) ?: ['manteniment_actiu' => 0, 'manteniment_hora' => ''];
+
 // Funció auxiliar per construir enllaços de paginació conservant filtres i l'altra pàgina
 function urlPaginacioAdmin(array $nous_params): string {
     $actuals = $_GET;
@@ -179,6 +202,36 @@ function urlPaginacioAdmin(array $nous_params): string {
     <?php if ($missatge): ?>
         <div class="alert"><?= htmlspecialchars($missatge) ?></div>
     <?php endif; ?>
+
+    <div class="card" style="border-left: 4px solid <?= (int)$estat_maint['manteniment_actiu'] === 1 ? '#d97706' : '#16a34a' ?>;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+            <div>
+                <h2 style="margin-bottom: 2px;">Estat de la web (Mode Manteniment)</h2>
+                <p class="subtitle" style="margin-bottom: 0;">
+                    Quan estigui activat, els visitants veuran l'avís de manteniment mentre tu pots continuar gestionant el web.
+                </p>
+            </div>
+            <?php if ((int)$estat_maint['manteniment_actiu'] === 1): ?>
+                <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">🟠 En manteniment</span>
+            <?php else: ?>
+                <span class="badge" style="background: #dcfce7; color: #166534;">🟢 Web operativa</span>
+            <?php endif; ?>
+        </div>
+
+        <form method="POST" style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
+                <input type="checkbox" name="manteniment_actiu" value="1" <?= (int)$estat_maint['manteniment_actiu'] === 1 ? 'checked' : '' ?> style="width: auto; margin: 0;">
+                Activar pàgina en manteniment
+            </label>
+
+            <input type="text" name="manteniment_hora"
+                value="<?= htmlspecialchars($estat_maint['manteniment_hora'] ?? '') ?>"
+                placeholder="Hora de tornada (ex: 18:30h) - opcional"
+                style="width: auto; min-width: 260px; margin: 0;">
+
+            <button type="submit" name="guardar_manteniment" style="width: auto;">Guardar estat</button>
+        </form>
+    </div>
 
     <!-- =========================================================
          OFERTES PENDENTS DE VALIDAR (només es mostra si n'hi ha)
