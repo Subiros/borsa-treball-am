@@ -40,6 +40,14 @@ $preguntes = !empty($oferta['preguntes']) ? json_decode($oferta['preguntes'], tr
 $avui = date('Y-m-d');
 $tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
 
+// Carregar documents desats del candidat si ha iniciat sessió
+$docs_perfil = [];
+if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
+    $stmtDocs = $pdo->prepare("SELECT id, titol, ruta FROM candidat_documents WHERE candidat_id = ? ORDER BY creat_el DESC");
+    $stmtDocs->execute([$_SESSION['usuari_id']]);
+    $docs_perfil = $stmtDocs->fetchAll(PDO::FETCH_ASSOC);
+}
+
 // Processar inscripció del candidat
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
     if ($es_pendent) {
@@ -49,9 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
     } elseif (!isset($_SESSION['usuari_id']) || $_SESSION['rol'] !== 'candidat') {
         $missatge = "Has d'iniciar sessió com a candidat per inscriure't.";
     } else {
-        $candidat_id = $_SESSION['usuari_id'];
+        $candidat_id = (int) $_SESSION['usuari_id'];
 
-        // Recollir i validar respostes a les preguntes
         $respostes_arr = [];
         $falten_respostes = false;
         foreach ($preguntes as $idx => $p) {
@@ -68,43 +75,80 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
 
         if ($falten_respostes) {
             $missatge = "Si us plau, respon totes les preguntes de l'oferta.";
-        } elseif (isset($_FILES['cv']) && $_FILES['cv']['error'] === 0) {
-            $ext = strtolower(pathinfo($_FILES['cv']['name'], PATHINFO_EXTENSION));
-            if ($ext === 'pdf') {
-                $nom_arxiu = 'cv_' . $candidat_id . '_' . $oferta_id . '_' . time() . '.pdf';
-                $ruta_fisica = RUTA_UPLOADS_FISICA . $nom_arxiu;
-                $ruta_web = RUTA_UPLOADS_WEB . $nom_arxiu;
+        } else {
+            $origen_cv = $_POST['origen_cv'] ?? 'dispositiu';
+            $ruta_final_web = '';
 
-                if (!is_dir(RUTA_UPLOADS_FISICA)) {
-                    mkdir(RUTA_UPLOADS_FISICA, 0755, true);
+            // OPCIÓ A: Arxiu ja desat al perfil
+            if ($origen_cv === 'perfil') {
+                $doc_id = (int) ($_POST['document_perfil_id'] ?? 0);
+                $stmtDocSel = $pdo->prepare("SELECT ruta FROM candidat_documents WHERE id = ? AND candidat_id = ?");
+                $stmtDocSel->execute([$doc_id, $candidat_id]);
+                $ruta_trobada = $stmtDocSel->fetchColumn();
+
+                if ($ruta_trobada) {
+                    $ruta_final_web = $ruta_trobada;
+                } else {
+                    $missatge = "Selecciona un document vàlid del teu perfil.";
                 }
+            }
+            // OPCIÓ B: Pujar un arxiu nou des del dispositiu
+            else {
+                if (isset($_FILES['cv']) && $_FILES['cv']['error'] === UPLOAD_ERR_OK) {
+                    $ext = strtolower(pathinfo($_FILES['cv']['name'], PATHINFO_EXTENSION));
+                    if ($ext === 'pdf') {
+                        // Detectar automàticament l'arrel del projecte tant si oferta.php és a l'arrel com en una subcarpeta
+                        $arrel_projecte = file_exists(__DIR__ . '/uploads') ? __DIR__ : dirname(__DIR__);
+                        $carpeta_fisica = defined('RUTA_UPLOADS_FISICA') ? RUTA_UPLOADS_FISICA : $arrel_projecte . '/uploads/';
+                        $carpeta_web    = defined('RUTA_UPLOADS_WEB') ? RUTA_UPLOADS_WEB : '/uploads/';
 
-                if (move_uploaded_file($_FILES['cv']['tmp_name'], $ruta_fisica)) {
-                    try {
-                        $stmt = $pdo->prepare("INSERT INTO candidatures (oferta_id, candidat_id, cv_ruta, respostes) VALUES (?, ?, ?, ?)");
-                        $stmt->execute([$oferta_id, $candidat_id, $ruta_web, $respostes_json]);
-                        
-                        // Crear notificació per a l'empresa
-                        $nom_candidat = $_SESSION['nom'];
-                        $titol_notif = "Nova candidatura: " . $oferta['titol'];
-                        $text_notif = $nom_candidat . " s'ha inscrit a la teva oferta.";
-                        $enllac_notif = "veure_perfil.php?id=" . $candidat_id;
+                        if (!is_dir($carpeta_fisica)) {
+                            mkdir($carpeta_fisica, 0755, true);
+                        }
 
-                        $stmtNotif = $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)");
-                        $stmtNotif->execute([$oferta['empresa_id'], $titol_notif, $text_notif, $enllac_notif]);
+                        $nom_arxiu   = 'cv_' . $candidat_id . '_' . $oferta_id . '_' . time() . '.pdf';
+                        $ruta_fisica = $carpeta_fisica . $nom_arxiu;
+                        $ruta_web    = $carpeta_web . $nom_arxiu;
 
-                        $missatge = "T'has inscrit correctament a l'oferta!";
-                    } catch (PDOException $e) {
-                        $missatge = "Ja estàs inscrit en aquesta oferta.";
+                        if (move_uploaded_file($_FILES['cv']['tmp_name'], $ruta_fisica)) {
+                            $ruta_final_web = $ruta_web;
+
+                            // Si el candidat ha marcat desar-lo també al perfil
+                            if (isset($_POST['desar_al_perfil'])) {
+                                $titol_nou = pathinfo($_FILES['cv']['name'], PATHINFO_FILENAME);
+                                $pdo->prepare("INSERT INTO candidat_documents (candidat_id, titol, ruta) VALUES (?, ?, ?)")
+                                    ->execute([$candidat_id, $titol_nou, $ruta_web]);
+                            }
+                        } else {
+                            $missatge = "Error al guardar l'arxiu a la carpeta uploads.";
+                        }
+                    } else {
+                        $missatge = "El CV ha de ser obligatòriament en format PDF.";
                     }
                 } else {
-                    $missatge = "Error al guardar l'arxiu. Comprova que la carpeta 'uploads' existeix.";
+                    $missatge = "Si us plau, adjunta el teu CV en PDF.";
                 }
-            } else {
-                $missatge = "El CV ha de ser obligatòriament en format PDF.";
             }
-        } else {
-            $missatge = "Si us plau, adjunta el teu CV en PDF.";
+
+            // Si tenim un CV vàlid, registrem la candidatura
+            if ($ruta_final_web !== '' && $missatge === '') {
+                try {
+                    $stmt = $pdo->prepare("INSERT INTO candidatures (oferta_id, candidat_id, cv_ruta, respostes) VALUES (?, ?, ?, ?)");
+                    $stmt->execute([$oferta_id, $candidat_id, $ruta_final_web, $respostes_json]);
+
+                    $nom_candidat = $_SESSION['nom'];
+                    $titol_notif = "Nova candidatura: " . $oferta['titol'];
+                    $text_notif = $nom_candidat . " s'ha inscrit a la teva oferta.";
+                    $enllac_notif = "veure_perfil.php?id=" . $candidat_id;
+
+                    $stmtNotif = $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)");
+                    $stmtNotif->execute([$oferta['empresa_id'], $titol_notif, $text_notif, $enllac_notif]);
+
+                    $missatge = "T'has inscrit correctament a l'oferta!";
+                } catch (PDOException $e) {
+                    $missatge = "Ja estàs inscrit en aquesta oferta.";
+                }
+            }
         }
     }
 }

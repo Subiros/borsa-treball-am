@@ -1,4 +1,3 @@
-
 <?php
 require __DIR__ . '/../config.php';
 ?>
@@ -100,6 +99,17 @@ body {
     animation: appear .7s ease both;
 }
 
+.home-card h1 {
+    font-size: clamp(38px, 4vw, 60px);
+    font-weight: 800;
+    line-height: 1.12;
+    min-height: 2.24em; /* Reserva l'espai de les 2 línies perquè el botó no salti */
+    letter-spacing: normal;
+
+    color: #142541;
+    margin: 0;
+}
+
 /* ETIQUETA */
 
 .home-label {
@@ -141,8 +151,42 @@ body {
     margin: 0;
 }
 
-.home-card h1 span {
+.home-card h1 a {
+    text-decoration: none;
+    color: inherit;
+}
+
+.home-card h1 span.accent {
     color: #345783;
+}
+
+/* CURSOR EFECTE ESCRIPTURA */
+
+.typing-cursor {
+    display: inline-block;
+    width: 3px;
+    height: 0.9em;
+    background-color: #345783;
+    margin-left: 2px;
+    vertical-align: -0.08em;
+    border-radius: 2px;
+    animation: blinkCursor 0.75s steps(2, start) infinite;
+}
+
+.typing-cursor.cursor-sm {
+    width: 2px;
+    height: 1.05em;
+    vertical-align: -0.15em;
+    background-color: #64748b;
+}
+
+.typing-cursor.hidden {
+    display: none;
+}
+
+@keyframes blinkCursor {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
 }
 
 /* DESCRIPCIÓ */
@@ -357,6 +401,12 @@ body {
         padding: 25px 17px;
     }
 
+    .home-card h1 {
+        font-size: clamp(32px, 9vw, 45px);
+        min-height: 3.36em; /* Reserva 3 línies en pantalles estretes */
+        letter-spacing: normal;
+    }
+
     .home-label {
         font-size: 10px;
         margin-bottom: 23px;
@@ -450,6 +500,10 @@ body {
     *, *::before, *::after {
         animation: none !important;
         transition: none !important;
+    }
+
+    .typing-cursor {
+        display: none !important;
     }
 }
 
@@ -591,12 +645,17 @@ body {
             Aula Magna · Tarragona
         </div>
 
-        <h1>
-            El teu futur professional<br>
-            comença <span>aquí.</span>
+        <h1 id="heroTitle" aria-label="El teu futur professional comença aquí">
+            <span id="typeLine1"></span>
+            <span class="typing-cursor" id="typingCursor"></span>
+            <br>
+            <span id="typeLine2"></span>
+            <a href="/ofertes">
+                <span class="accent" id="typeAccent"></span>
+            </a>
         </h1>
 
-        <p class="home-description">
+        <p class="home-description" id="heroDesc">
             Benvingut/da a la Borsa de Treball de l'Aula Magna.
             Descobreix noves oportunitats professionals, connecta
             amb empreses i troba l'oportunitat que estàs buscant.
@@ -725,6 +784,89 @@ body {
 <script>
 document.addEventListener('DOMContentLoaded', function() {
 
+    // 1. EFECTE D'ESCRIPTURA AL TITULAR I DESCRIPCIÓ
+    const line1El = document.getElementById('typeLine1');
+    const line2El = document.getElementById('typeLine2');
+    const accentEl = document.getElementById('typeAccent');
+    const cursor = document.getElementById('typingCursor');
+    const descEl = document.getElementById('heroDesc');
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const segments = [
+        { el: line1El, text: 'El teu futur professional' },
+        { el: line2El, text: 'comença ' },
+        { el: accentEl, text: 'aquí.' }
+    ];
+
+    const descText = descEl ? descEl.textContent.replace(/\s+/g, ' ').trim() : '';
+
+    if (prefersReducedMotion) {
+        segments.forEach(seg => { if (seg.el) seg.el.textContent = seg.text; });
+        if (cursor) cursor.classList.add('hidden');
+    } else {
+        // Reservem l'alçada real de la descripció abans de buidar-la perquè res no salti
+        let descSpan = null;
+        if (descEl) {
+            descEl.style.minHeight = descEl.offsetHeight + 'px';
+            descEl.textContent = '';
+            descSpan = document.createElement('span');
+            descEl.appendChild(descSpan);
+        }
+
+        function moveCursorAfter(targetEl, small) {
+            if (!cursor || !targetEl || !targetEl.parentNode) return;
+            cursor.classList.toggle('cursor-sm', Boolean(small));
+            targetEl.parentNode.insertBefore(cursor, targetEl.nextSibling);
+        }
+
+        function typeSegment(segIndex, charIndex) {
+            if (segIndex >= segments.length) {
+                // Quan acaba el titular, movem el cursor a la descripció i l'escrivim més pausadament
+                if (descSpan) {
+                    setTimeout(() => {
+                        moveCursorAfter(descSpan, true);
+                        typeDescription(0);
+                    }, 260);
+                } else if (cursor) {
+                    setTimeout(() => cursor.classList.add('hidden'), 400);
+                }
+                return;
+            }
+
+            const current = segments[segIndex];
+            moveCursorAfter(current.el, false);
+
+            if (charIndex < current.text.length) {
+                current.el.textContent += current.text.charAt(charIndex);
+                const delay = 42 + Math.random() * 25;
+                setTimeout(() => typeSegment(segIndex, charIndex + 1), delay);
+            } else {
+                const pause = segIndex === 0 ? 220 : 0;
+                setTimeout(() => typeSegment(segIndex + 1, 0), pause);
+            }
+        }
+
+        function typeDescription(idx) {
+            if (idx < descText.length) {
+                descSpan.textContent += descText.charAt(idx);
+                const char = descText.charAt(idx);
+                // Pausa lleugerament més llarga després d'un punt o coma
+                const baseDelay = (char === '.' || char === ',') ? 140 : 24;
+                const delay = baseDelay + Math.random() * 14;
+                setTimeout(() => typeDescription(idx + 1), delay);
+            } else {
+                descEl.style.minHeight = '';
+                if (cursor) {
+                    setTimeout(() => cursor.classList.add('hidden'), 500);
+                }
+            }
+        }
+
+        setTimeout(() => typeSegment(0, 0), 220);
+    }
+
+    // 2. TRANSICIÓ DE SORTIDA DEL BOTÓ
     const button = document.getElementById('enterButton');
     const transition = document.getElementById('pageTransition');
     const card = document.querySelector('.home-card');
@@ -733,7 +875,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     button.addEventListener('click', function(e) {
 
-        // Respectar els clics amb modificadors i altres pestanyes
         if (
             e.button !== 0 ||
             e.ctrlKey ||
