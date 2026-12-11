@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['validar_oferta'])) {
     $oferta_val_id = (int)$_POST['oferta_id'];
 
     $stmtInfo = $pdo->prepare("
-        SELECT o.titol, o.empresa_id, u.nom AS empresa_nom, u.email AS empresa_email
+        SELECT o.*, u.nom AS empresa_nom, u.email AS empresa_email
         FROM ofertes o
         JOIN usuaris u ON o.empresa_id = u.id
         WHERE o.id = ?
@@ -81,11 +81,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['validar_oferta'])) {
 // OFERTES PENDENTS DE VALIDACIÓ (validada = 0)
 // =========================================================
 $stmtPendents = $pdo->query("
-    SELECT o.id, o.titol, o.ubicacio, o.creada_el, u.nom AS empresa_nom, u.email AS empresa_email
+    SELECT o.*, u.nom AS empresa_nom
     FROM ofertes o
     JOIN usuaris u ON o.empresa_id = u.id
-    WHERE o.validada = 0
-    ORDER BY o.creada_el ASC
+    ORDER BY (o.validada = 0) DESC, o.creada_el DESC
 ");
 $ofertes_pendents = $stmtPendents->fetchAll(PDO::FETCH_ASSOC);
 
@@ -141,7 +140,7 @@ $stmtOf = $pdo->prepare("
     SELECT o.id, o.titol, o.ubicacio, o.creada_el, o.validada, u.nom AS empresa_nom
     FROM ofertes o
     JOIN usuaris u ON o.empresa_id = u.id
-    ORDER BY o.creada_el DESC
+    ORDER BY o.validada ASC, o.creada_el DESC
     LIMIT :limit OFFSET :offset
 ");
 $stmtOf->bindValue(':limit', $per_pagina, PDO::PARAM_INT);
@@ -238,34 +237,7 @@ function urlPaginacioAdmin(array $nous_params): string {
          ========================================================= -->
     <?php if (!empty($ofertes_pendents)): ?>
         <div class="card" style="border-top: 3px solid #d97706; background: #fffbeb;">
-            <h2 style="color: #92400e;">⏳ Ofertes pendents de validació (<?= count($ofertes_pendents) ?>)</h2>
-            <p class="subtitle">Aquestes ofertes pertanyen a empreses no verificades i no són visibles al públic fins que les aprovis.</p>
-
-            <?php foreach ($ofertes_pendents as $op): ?>
-                <div style="background: #ffffff; border: 1px solid #fde68a; border-radius: 6px; padding: 14px; margin-bottom: 10px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-                        <div>
-                            <strong style="font-size: 1.02rem;"><?= htmlspecialchars($op['titol']) ?></strong>
-                            <div style="font-size: 0.86rem; color: var(--muted); margin-top: 2px;">
-                                Empresa: <strong><?= htmlspecialchars($op['empresa_nom']) ?></strong> (<?= htmlspecialchars($op['empresa_email']) ?>) ·
-                                <?= htmlspecialchars($op['ubicacio']) ?> · <?= date('d/m/Y H:i', strtotime($op['creada_el'])) ?>
-                            </div>
-                        </div>
-
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <a href="oferta.php?id=<?= $op['id'] ?>" target="_blank" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;">Previsualitzar</a>
-                            <form method="POST" style="margin: 0;">
-                                <input type="hidden" name="oferta_id" value="<?= $op['id'] ?>">
-                                <button type="submit" name="validar_oferta" style="background: #16a34a; padding: 6px 14px; font-size: 0.85rem;">✓ Validar i publicar</button>
-                            </form>
-                            <form method="POST" style="margin: 0;" onsubmit="return confirm('Segur que vols rebutjar i eliminar aquesta oferta?');">
-                                <input type="hidden" name="oferta_id" value="<?= $op['id'] ?>">
-                                <button type="submit" name="eliminar_oferta" class="btn-outline" style="padding: 6px 12px; font-size: 0.85rem; color: #dc2626;">Rebutjar</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
+            <p style="color: #92400e;">⏳ Ofertes pendents de validació (<?= count($ofertes_pendents) ?>)</p>
         </div>
     <?php endif; ?>
 

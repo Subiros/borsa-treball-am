@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['eliminar_oferta'])) {
 }
 
 // Obtenir les ofertes d'aquesta empresa
-$stmt = $pdo->prepare("SELECT * FROM ofertes WHERE empresa_id = ? ORDER BY creada_el DESC");
+$stmt = $pdo->prepare("SELECT * FROM ofertes WHERE empresa_id = ? ORDER BY (validada = 0) DESC, creada_el DESC");
 $stmt->execute([$empresa_id]);
 $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
