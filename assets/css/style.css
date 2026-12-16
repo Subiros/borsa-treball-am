@@ -274,7 +274,6 @@ button:hover,
     flex-wrap: wrap;
 }
 
-/* Graella estructurada dins de oferta.php */
 .oferta-meta-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
