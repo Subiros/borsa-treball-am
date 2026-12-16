@@ -198,7 +198,15 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                 <div>
                     <h1><?= htmlspecialchars($oferta['titol']) ?></h1>
                     <p class="subtitle" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <strong><?= htmlspecialchars($oferta['empresa_nom']) ?></strong>
+                        <strong>
+                            <a href="/zona_empresa/perfil_empresa.php?id=<?= (int)$oferta['empresa_id'] ?>"
+                            onclick="event.stopPropagation();"
+                            style="color: inherit; font-weight: 700; text-decoration: none;"
+                            onmouseover="this.style.textDecoration='underline'"
+                            onmouseout="this.style.textDecoration='none'">
+                                <?= htmlspecialchars($oferta['empresa_nom']) ?>
+                            </a>
+                        </strong>
                         <?php if ($oferta['empresa_verificada'] == 1): ?>
                             <?php include __DIR__ . '/../includes/badge_verificada.php'; ?>
                         <?php endif; ?>
