@@ -84,6 +84,7 @@ $stmtPendents = $pdo->query("
     SELECT o.*, u.nom AS empresa_nom
     FROM ofertes o
     JOIN usuaris u ON o.empresa_id = u.id
+    WHERE o.validada = 0
     ORDER BY (o.validada = 0) DESC, o.creada_el DESC
 ");
 $ofertes_pendents = $stmtPendents->fetchAll(PDO::FETCH_ASSOC);
@@ -225,7 +226,7 @@ function urlPaginacioAdmin(array $nous_params): string {
 
             <input type="text" name="manteniment_hora"
                 value="<?= htmlspecialchars($estat_maint['manteniment_hora'] ?? '') ?>"
-                placeholder="Hora de tornada - opcional"
+                placeholder="Missatge personalitzat (opcional)"
                 style="width: auto; min-width: 260px; margin: 0;">
 
             <button type="submit" name="guardar_manteniment" style="width: auto;">Guardar estat</button>

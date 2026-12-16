@@ -4,7 +4,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
 <link rel="icon" type="image/jpg" href="favicon.jpg"></header>
 <header>
     <div class="container">
-        <a href="./" class="logo">Borsa de Treball: Aula Magna</a>
+        <a href="./index" class="logo">Borsa de Treball: Aula Magna</a>
         <nav>
             <a href="/ofertes" class="<?= ($pagina_actual === 'index.php' || $pagina_actual === 'oferta.php') ? 'active' : '' ?>">Ofertes</a>
 

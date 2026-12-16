@@ -74,9 +74,113 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accés - Borsa de Treball</title>
     <link rel="stylesheet" href="/assets/css/style.css">
+
+    <style>
+        body.auth-page {
+            position: relative;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background-color: #10213b;
+            overflow-x: hidden;
+        }
+
+        /* Contenidor fix a pantalla completa */
+        .auth-bg-wrapper {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        /* Imatge de fons amb moviment suau continu */
+        .auth-bg-image {
+            position: absolute;
+            inset: -4%;
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            animation: kenBurnsAuth 22s ease-in-out infinite alternate;
+            will-change: transform;
+        }
+
+        /* Pantalla blava per sobre de la imatge amb respiració suau */
+        .auth-bg-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                135deg,
+                rgba(16, 33, 59, 0.84) 0%,
+                rgba(23, 47, 83, 0.76) 50%,
+                rgba(16, 33, 59, 0.88) 100%
+            );
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            animation: overlayPulse 10s ease-in-out infinite alternate;
+        }
+
+        /* Ajustos visuals de la capçalera i la targeta sobre el fons blau */
+        body.auth-page header {
+            background: rgba(16, 33, 59, 0.55);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        body.auth-page header .logo,
+        body.auth-page header nav a {
+            color: #ffffff;
+        }
+        body.auth-page .card {
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            animation: cardAppear 0.55s ease both;
+        }
+
+        @keyframes kenBurnsAuth {
+            0% {
+                transform: scale(1) translate3d(0, 0, 0);
+            }
+            100% {
+                transform: scale(1.09) translate3d(-1.5%, -1%, 0);
+            }
+        }
+
+        @keyframes overlayPulse {
+            0% {
+                opacity: 0.94;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes cardAppear {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-bg-image,
+            .auth-bg-overlay,
+            body.auth-page .card {
+                animation: none !important;
+            }
+        }
+    </style>
 </head>
 
-<body>
+<body class="auth-page">
+    <!-- Fons dinàmic amb imatge + capa blava Aula Magna -->
+    <div class="auth-bg-wrapper" aria-hidden="true">
+        <div class="auth-bg-image" style="background-image: url('/assets/img/fons-login.jpg');"></div>
+        <div class="auth-bg-overlay"></div>
+    </div>
 
     <!-- Línia de càrrega -->
     <div id="loading-bar"></div>

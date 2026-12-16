@@ -1,7 +1,7 @@
 <?php
 // Aquest fitxer s'inclou des de config.php quan el manteniment està actiu
 $hora_text = !empty($hora_manteniment)
-    ? "Torna-ho a provar a les <strong>" . htmlspecialchars($hora_manteniment) . "</strong>."
+    ? "<strong>" . htmlspecialchars($hora_manteniment) . "</strong>."
     : "Torna-ho a provar d'aquí a una estona.";
 ?>
 <!DOCTYPE html>
