@@ -38,7 +38,8 @@ if ($es_pendent) {
 
 $preguntes = !empty($oferta['preguntes']) ? json_decode($oferta['preguntes'], true) : [];
 $avui = date('Y-m-d');
-$tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
+$tancada_manual = (($oferta['estat'] ?? 'oberta') === 'tancada');
+$tancada = $tancada_manual || (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
 
 // Carregar documents desats del candidat si ha iniciat sessió
 $docs_perfil = [];
@@ -53,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
     if ($es_pendent) {
         $missatge = "Aquesta oferta encara està pendent de validació per l'administrador.";
     } elseif ($tancada) {
-        $missatge = "El termini d'inscripció per a aquesta oferta ha finalitzat.";
+        $missatge = "El procés de selecció d'aquesta oferta ha finalitzat.";
     } elseif (!isset($_SESSION['usuari_id']) || $_SESSION['rol'] !== 'candidat') {
         $missatge = "Has d'iniciar sessió com a candidat per inscriure't.";
     } else {
@@ -97,7 +98,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
                 if (isset($_FILES['cv']) && $_FILES['cv']['error'] === UPLOAD_ERR_OK) {
                     $ext = strtolower(pathinfo($_FILES['cv']['name'], PATHINFO_EXTENSION));
                     if ($ext === 'pdf') {
-                        // Detectar automàticament l'arrel del projecte tant si oferta.php és a l'arrel com en una subcarpeta
                         $arrel_projecte = file_exists(__DIR__ . '/uploads') ? __DIR__ : dirname(__DIR__);
                         $carpeta_fisica = defined('RUTA_UPLOADS_FISICA') ? RUTA_UPLOADS_FISICA : $arrel_projecte . '/uploads/';
                         $carpeta_web = defined('RUTA_UPLOADS_WEB') ? RUTA_UPLOADS_WEB : '/uploads/';
@@ -113,7 +113,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
                         if (move_uploaded_file($_FILES['cv']['tmp_name'], $ruta_fisica)) {
                             $ruta_final_web = $ruta_web;
 
-                            // Si el candidat ha marcat desar-lo també al perfil
                             if (isset($_POST['desar_al_perfil'])) {
                                 $titol_nou = pathinfo($_FILES['cv']['name'], PATHINFO_FILENAME);
                                 $pdo->prepare("INSERT INTO candidat_documents (candidat_id, titol, ruta) VALUES (?, ?, ?)")
@@ -238,7 +237,15 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                 </div>
                 <div class="meta-item">
                     <strong>Tancament inscripció</strong>
-                    <span><?= !empty($oferta['data_tancament']) ? date('d/m/Y', strtotime($oferta['data_tancament'])) : 'Sense data límit' ?></span>
+                    <span>
+                        <?php if ($tancada_manual): ?>
+                            Selecció tancada per l'empresa
+                        <?php elseif (!empty($oferta['data_tancament'])): ?>
+                            <?= date('d/m/Y', strtotime($oferta['data_tancament'])) ?>
+                        <?php else: ?>
+                            Sense data límit
+                        <?php endif; ?>
+                    </span>
                 </div>
             </div>
 
@@ -247,7 +254,6 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
             <div class="descripcio-formatada" style="margin-bottom: 28px; line-height: 1.65;">
                 <?php
                 $desc_neta = netejarHtmlOferta($oferta['descripcio']);
-                // Compatibilitat amb ofertes antigues guardades en text pla (sense etiquetes HTML)
                 echo ($desc_neta === strip_tags($desc_neta)) ? nl2br(htmlspecialchars($desc_neta)) : $desc_neta;
                 ?>
             </div>
@@ -255,8 +261,10 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
             <!-- Bloc d'inscripció -->
             <div style="border-top: 1px solid var(--border); padding-top: 20px;">
                 <?php if ($tancada): ?>
-                    <p style="color: #991b1b; font-weight: 500;">Aquesta oferta ja no admet noves candidatures (termini
-                        finalitzat el <?= date('d/m/Y', strtotime($oferta['data_tancament'])) ?>).</p>
+                    <p style="color: #991b1b; font-weight: 500;">
+                        🔒 Aquesta oferta ja no admet noves candidatures
+                        <?= (!$tancada_manual && !empty($oferta['data_tancament'])) ? '(termini finalitzat el ' . date('d/m/Y', strtotime($oferta['data_tancament'])) . ')' : '(procés de selecció tancat per l\'empresa)' ?>.
+                    </p>
                 <?php elseif (!isset($_SESSION['usuari_id'])): ?>
                     <p class="subtitle">Vols optar a aquest lloc de treball?</p>
                     <a href="auth.php" class="btn">Inicia sessió o registra't per inscriure't</a>

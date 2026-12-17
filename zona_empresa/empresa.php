@@ -6,39 +6,46 @@ if (!isset($_SESSION['usuari_id']) || $_SESSION['rol'] !== 'empresa') {
     exit;
 }
 
-$empresa_id = $_SESSION['usuari_id'];
+$empresa_id = (int) $_SESSION['usuari_id'];
 $missatge = '';
+$tipus_alerta = 'success';
 
 if (isset($_GET['msg'])) {
     if ($_GET['msg'] === 'creada') $missatge = "Oferta publicada correctament!";
     if ($_GET['msg'] === 'pendent') $missatge = "Oferta enviada! Com que la teva empresa encara no està verificada, quedarà pendent de revisió per un administrador abans de fer-se pública.";
     if ($_GET['msg'] === 'editada') $missatge = "Oferta actualitzada correctament!";
+    if ($_GET['msg'] === 'eliminada') $missatge = "Oferta eliminada permanentment.";
+}
+if (isset($_GET['tancada'])) {
+    $missatge = "Selecció tancada correctament. Ja no s'admeten noves candidatures ni edicions en aquesta oferta.";
+}
+if (isset($_GET['error']) && $_GET['error'] === 'oferta_tancada') {
+    $missatge = "Aquesta oferta té la selecció tancada i ja no es pot editar.";
+    $tipus_alerta = 'error';
 }
 
-// Eliminar oferta (i els CVs associats per no deixar brossa al servidor)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['eliminar_oferta'])) {
-    $oferta_id = (int)$_POST['oferta_id'];
-
-    // Comprovar que pertany a l'empresa
-    $stmt = $pdo->prepare("SELECT id FROM ofertes WHERE id = ? AND empresa_id = ?");
-    $stmt->execute([$oferta_id, $empresa_id]);
-    if ($stmt->fetch()) {
-        // Esborrar fitxers PDF dels candidats d'aquesta oferta
-        $stmtCvs = $pdo->prepare("SELECT cv_ruta FROM candidatures WHERE oferta_id = ?");
-        $stmtCvs->execute([$oferta_id]);
-        foreach ($stmtCvs->fetchAll(PDO::FETCH_COLUMN) as $ruta) {
-            if (file_exists($ruta)) unlink($ruta);
-        }
-
-        // Eliminar oferta
-        $stmtDel = $pdo->prepare("DELETE FROM ofertes WHERE id = ?");
-        $stmtDel->execute([$oferta_id]);
-        $missatge = "Oferta eliminada correctament.";
-    }
+// Tancar selecció d'una oferta manualment
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tancar_seleccio_id'])) {
+    $oferta_tancar_id = (int) $_POST['tancar_seleccio_id'];
+    $stmtTancar = $pdo->prepare("
+        UPDATE ofertes
+        SET estat = 'tancada',
+            data_tancament = IF(data_tancament IS NULL OR data_tancament >= CURDATE(), DATE_SUB(CURDATE(), INTERVAL 1 DAY), data_tancament)
+        WHERE id = ? AND empresa_id = ?
+    ");
+    $stmtTancar->execute([$oferta_tancar_id, $empresa_id]);
+    header("Location: empresa.php?tancada=1");
+    exit;
 }
 
-// Obtenir les ofertes d'aquesta empresa
-$stmt = $pdo->prepare("SELECT * FROM ofertes WHERE empresa_id = ? ORDER BY creada_el DESC");
+// Obtenir les ofertes d'aquesta empresa amb el recompte de candidats
+$stmt = $pdo->prepare("
+    SELECT o.*,
+           (SELECT COUNT(*) FROM candidatures c WHERE c.oferta_id = o.id) AS total_candidats
+    FROM ofertes o
+    WHERE o.empresa_id = ?
+    ORDER BY o.creada_el DESC
+");
 $stmt->execute([$empresa_id]);
 $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
@@ -64,20 +71,18 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
             align-items: center;
             flex-wrap: wrap;
         }
-        .btn-danger-outline {
-            background: transparent;
-            color: #dc2626;
-            border: 1px solid #fecaca;
+        .btn-close-sel {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
             padding: 6px 12px;
             font-size: 0.85rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
         }
-        .btn-danger-outline:hover { background: #fef2f2; }
-        .respostes-box {
-            margin-top: 8px;
-            padding: 10px 12px;
-            background: var(--bg);
-            border-radius: 6px;
-            font-size: 0.88rem;
+        .btn-close-sel:hover {
+            background: #fde68a;
         }
     </style>
 </head>
@@ -95,7 +100,9 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
     <?php if ($missatge): ?>
-        <div class="alert"><?= htmlspecialchars($missatge) ?></div>
+        <div class="alert" style="<?= $tipus_alerta === 'error' ? 'background: #fee2e2; color: #991b1b; border-color: #fecaca;' : '' ?>">
+            <?= htmlspecialchars($missatge) ?>
+        </div>
     <?php endif; ?>
 
     <?php if (empty($les_meves_ofertes)): ?>
@@ -105,20 +112,23 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </div>
     <?php else: ?>
         <?php foreach ($les_meves_ofertes as $oferta): ?>
-            <?php $tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < date('Y-m-d')); ?>
-            <div class="card">
+            <?php
+            $tancada = (($oferta['estat'] ?? 'oberta') === 'tancada')
+                || (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < date('Y-m-d'));
+            ?>
+            <div class="card" style="<?= $tancada ? 'opacity: 0.88;' : '' ?>">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
                     <div>
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             <h3 style="margin-bottom: 0;">
-                                <a href="oferta.php?id=<?= $oferta['id'] ?>" style="color: inherit; text-decoration: none;">
+                                <a href="/oferta.php?id=<?= (int)$oferta['id'] ?>" style="color: inherit; text-decoration: none;">
                                     <?= htmlspecialchars($oferta['titol']) ?>
                                 </a>
                             </h3>
                             <?php if (isset($oferta['validada']) && (int)$oferta['validada'] === 0): ?>
                                 <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⏳ Pendent de validar</span>
                             <?php elseif ($tancada): ?>
-                                <span class="badge badge-closed">Tancada</span>
+                                <span class="badge badge-closed">🔒 Selecció tancada</span>
                             <?php else: ?>
                                 <span class="badge badge-open">Activa</span>
                             <?php endif; ?>
@@ -126,30 +136,26 @@ $les_meves_ofertes = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <p class="subtitle" style="margin-top: 4px;"><?= htmlspecialchars($oferta['ubicacio']) ?></p>
                     </div>
 
-                    <!-- Botons Editar / Eliminar -->
+                    <!-- Accions de l'oferta -->
                     <div class="oferta-actions">
-                        <a href="gestionar_oferta.php?id=<?= $oferta['id'] ?>" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;">Editar</a>
-                        <form method="POST" onsubmit="return confirm('Segur que vols eliminar aquesta oferta i tots els seus candidats?');" style="display: inline;">
-                            <input type="hidden" name="oferta_id" value="<?= $oferta['id'] ?>">
-                            <button type="submit" name="eliminar_oferta" class="btn-danger-outline">Eliminar</button>
-                        </form>
+                        <?php if ($tancada): ?>
+                            <span style="font-size: 0.84rem; color: var(--muted); font-weight: 600;">Procés finalitzat</span>
+                        <?php else: ?>
+                            <a href="gestionar_oferta.php?id=<?= (int)$oferta['id'] ?>" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;">Editar</a>
+                            <form method="POST" onsubmit="return confirm('Segur que vols tancar la selecció d\'aquesta oferta? Un cop tancada no s\'hi podrà inscriure ningú més ni es podrà editar.');" style="display: inline; margin: 0;">
+                                <input type="hidden" name="tancar_seleccio_id" value="<?= (int)$oferta['id'] ?>">
+                                <button type="submit" class="btn-close-sel">Tancar selecció</button>
+                            </form>
+                        <?php endif; ?>
                     </div>
                 </div>
-                
-                <?php
-                $stmt = $pdo->prepare("
-                    SELECT c.cv_ruta, c.respostes, c.data_inscripcio, u.id AS candidat_id, u.nom, u.email 
-                    FROM candidatures c 
-                    JOIN usuaris u ON c.candidat_id = u.id 
-                    WHERE c.oferta_id = ? 
-                    ORDER BY c.data_inscripcio DESC
-                ");
-                $stmt->execute([$oferta['id']]);
-                $candidats = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                ?>
 
-                <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
-                    <strong>Candidats inscrits: <?= count($candidats) ?></strong>
+                <!-- Peu de la targeta: nomès comptador i accés en nova pestanya -->
+                <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <strong>Candidats inscrits: <?= (int)$oferta['total_candidats'] ?></strong>
+                    <a href="/zona_empresa/candidats_oferta.php?id=<?= (int)$oferta['id'] ?>" target="_blank" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.85rem;">
+                        Veure candidats ↗
+                    </a>
                 </div>
             </div>
         <?php endforeach; ?>

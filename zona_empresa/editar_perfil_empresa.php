@@ -169,7 +169,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <div style="display: flex; gap: 10px;">
             <a href="/zona_empresa/perfil_empresa.php?id=<?= $empresa_id ?>" class="btn btn-outline">Veure perfil públic</a>
-            <a href="/zona_empresa/empresa.php" class="btn btn-outline">&larr; Panell d'ofertes</a>
         </div>
     </div>
 

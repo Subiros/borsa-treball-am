@@ -77,6 +77,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['validar_oferta'])) {
     }
 }
 
+// Activar / Desactivar funcionalitats de pagament manualment
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_feature'])) {
+    $target_uid = (int) ($_POST['usuari_id'] ?? 0);
+    $feature = $_POST['toggle_feature'];
+    $nou_estat = (int) ($_POST['nou_estat'] ?? 0);
+
+    // Llista blanca de funcionalitats de pagament per seguretat
+    $features_permeses = ['feat_dashboard_inteligent'];
+
+    if ($target_uid > 0 && in_array($feature, $features_permeses, true)) {
+        $stmtFeat = $pdo->prepare("
+            UPDATE usuaris
+            SET `$feature` = ?,
+                pla_empresa = IF(? = 1, 'pro', 'gratuit'),
+                data_activacio_pro = IF(? = 1, NOW(), NULL)
+            WHERE id = ? AND rol = 'empresa'
+        ");
+        $stmtFeat->execute([$nou_estat, $nou_estat, $nou_estat, $target_uid]);
+        header("Location: " . $_SERVER['REQUEST_URI']);
+        exit;
+    }
+}
+
 // =========================================================
 // OFERTES PENDENTS DE VALIDACIÓ (validada = 0)
 // =========================================================
@@ -287,13 +310,12 @@ function urlPaginacioAdmin(array $nous_params): string {
 
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                             <?php if ($u['rol'] === 'empresa'): ?>
-                                <form method="POST" style="margin: 0;">
-                                    <input type="hidden" name="usuari_id" value="<?= $u['id'] ?>">
-                                    <input type="hidden" name="nou_estat_verif" value="<?= $u['verificada'] == 1 ? '0' : '1' ?>">
-                                    <button type="submit" name="toggle_verificada" class="btn-outline" style="padding: 5px 10px; font-size: 0.84rem; <?= $u['verificada'] == 1 ? 'color: #b45309;' : 'color: #166534;' ?>">
-                                        <?= $u['verificada'] == 1 ? 'Treure verificació' : '✓ Verificar empresa' ?>
-                                    </button>
-                                </form>
+                                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <!-- Veure perfil públic de l'empresa -->
+                                    <a href="/zona_empresa/perfil_empresa.php?id=<?= (int)$u['id'] ?>" target="_blank" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">
+                                        Veure perfil
+                                    </a>
+                                </div>
                             <?php endif; ?>
 
                             <?php if ($u['rol'] === 'candidat'): ?>

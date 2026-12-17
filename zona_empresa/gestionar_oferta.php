@@ -68,6 +68,26 @@ function obtenirFasesOferta($proces_nom_raw): array
     return [trim($proces_nom_raw)];
 }
 
+// Un cop carregada $oferta des de la BD (quan s'està editant):
+$avui = date('Y-m-d');
+$esta_tancada = (($oferta['estat'] ?? 'oberta') === 'tancada') || (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
+
+if ($esta_tancada) {
+    // Si la selecció està tancada, no permetem editar ni eliminar
+    header("Location: empresa.php?error=oferta_tancada");
+    exit;
+}
+
+// Processar l'eliminació de l'oferta des de dins d'editar
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['eliminar_oferta']) && $es_edicio) {
+    // Esborrem primer candidatures associades si no tens ON DELETE CASCADE
+    $pdo->prepare("DELETE FROM candidatures WHERE oferta_id = ?")->execute([$oferta['id']]);
+    $pdo->prepare("DELETE FROM ofertes WHERE id = ? AND empresa_id = ?")->execute([$oferta['id'], $empresa_id]);
+
+    header("Location: empresa.php?eliminada=1");
+    exit;
+}
+
 // 1. CREAR NOVA OFERTA
 if (!$es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_oferta'])) {
     $titol = trim($_POST['titol']);
@@ -705,6 +725,19 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                     <button type="submit" name="actualitzar_oferta">Guardar canvis de l'oferta</button>
                 </form>
             </div>
+            <?php if ($es_edicio): ?>
+            <div style="margin-top: 32px; padding: 18px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 12px;">
+                <h3 style="color: #991b1b; margin: 0 0 6px; font-size: 1rem;">Eliminar oferta</h3>
+                <p style="font-size: 0.88rem; color: #7f1d1d; margin-bottom: 14px;">
+                    Si elimines aquesta oferta s'esborraran permanentment les seves dades i totes les candidatures rebudes. Aquesta acció no es pot desfer.
+                </p>
+                <form method="POST" onsubmit="return confirm('Estàs segur que vols ELIMINAR permanentment aquesta oferta i les seves candidatures?');">
+                    <button type="submit" name="eliminar_oferta" style="background: #dc2626; color: #ffffff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                        Eliminar oferta definitivament
+                    </button>
+                </form>
+            </div>
+        <?php endif; ?>
         <?php endif; ?>
     </div>
 
