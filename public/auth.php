@@ -32,11 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // LOGIN
     if (isset($_POST['login'])) {
         $vista = 'login';
-        $email = trim($_POST['email']);
+        $identificador = trim($_POST['email']); // Pot ser correu o nom d'usuari
         $password = $_POST['password'];
 
-        $stmt = $pdo->prepare("SELECT * FROM usuaris WHERE email = ?");
-        $stmt->execute([$email]);
+        $stmt = $pdo->prepare("SELECT * FROM usuaris WHERE email = ? OR nom = ? LIMIT 1");
+        $stmt->execute([$identificador, $identificador]);
         $usuari = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($usuari && password_verify($password, $usuari['password'])) {
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             exit;
         } else {
-            $missatge = "Correu o contrasenya incorrectes.";
+            $missatge = "Correu, nom o contrasenya incorrectes.";
         }
     }
 }
@@ -203,7 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="subtitle">Entra amb el teu compte.</p>
             <form method="POST" onsubmit="iniciarCarrega(this)">
                 <input type="hidden" name="redirect" value="<?= htmlspecialchars($redirect) ?>">
-                <input type="email" name="email" placeholder="Correu electrònic" required>
+                <input type="text" name="email" placeholder="Correu electrònic o nom" required>
                 <input type="password" name="password" placeholder="Contrasenya" required>
                 <button type="submit" name="login" style="width: 100%;">Entrar</button>
             </form>
