@@ -1,52 +1,132 @@
 <style>
     .am-footer {
-        margin-top: 60px;
-        background: #ffffff;
-        border-top: 1px solid var(--border, #e2e8f0);
-        padding: 28px 0;
-        font-size: 0.88rem;
-        color: var(--muted, #64748b);
+        margin-top: 72px;
+        background: linear-gradient(180deg, #0f1f38 0%, #0b1628 100%);
+        color: #cbd5e1;
+        padding: 48px 0 24px;
+        font-size: 0.9rem;
+        border-top: 3px solid #2563eb;
     }
 
-    .am-footer-inner {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
+    .am-footer-grid {
+        display: grid;
+        grid-template-columns: 1.6fr 1fr 1fr;
+        gap: 36px;
+        padding-bottom: 32px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    @media (max-width: 768px) {
+        .am-footer-grid {
+            grid-template-columns: 1fr;
+            gap: 28px;
+        }
     }
 
     .am-footer-brand {
-        font-weight: 700;
-        color: var(--brand, #10213b);
-    }
-
-    .am-footer-links {
-        display: flex;
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #ffffff;
+        letter-spacing: -0.01em;
+        margin-bottom: 10px;
+        display: inline-flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 18px;
+        gap: 8px;
     }
 
-    .am-footer-links a,
-    .am-footer-links button {
-        color: var(--muted, #64748b);
+    .am-footer-desc {
+        font-size: 0.88rem;
+        line-height: 1.6;
+        color: #94a3b8;
+        max-width: 360px;
+        margin: 0 0 14px;
+    }
+
+    .am-footer-contact {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #e2e8f0;
+        text-decoration: none;
+        font-size: 0.86rem;
+        padding: 6px 12px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .am-footer-contact:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .am-footer-title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #ffffff;
+        margin: 0 0 14px;
+    }
+
+    .am-footer-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .am-footer-list a,
+    .am-footer-list button {
+        color: #94a3b8;
         text-decoration: none;
         background: none;
         border: none;
         padding: 0;
         margin: 0;
         width: auto;
-        font-size: 0.86rem;
+        font-size: 0.88rem;
         font-family: inherit;
         cursor: pointer;
-        transition: color 0.15s ease;
+        text-align: left;
+        transition: color 0.15s ease, transform 0.15s ease;
+        display: inline-block;
     }
 
-    .am-footer-links a:hover,
-    .am-footer-links button:hover {
-        color: var(--brand, #10213b);
-        text-decoration: underline;
+    .am-footer-list a:hover,
+    .am-footer-list button:hover {
+        color: #ffffff;
+        transform: translateX(3px);
+    }
+
+    .am-footer-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 20px;
+        font-size: 0.82rem;
+        color: #64748b;
+    }
+
+    .am-footer-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #94a3b8;
+        font-size: 0.8rem;
+    }
+
+    .am-footer-badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
     }
 
     /* Banner de Cookies */
@@ -61,7 +141,8 @@
         color: #f8fafc;
         padding: 18px 22px;
         border-radius: 14px;
-        box-shadow: 0 14px 35px rgba(15, 23, 42, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 14px 35px rgba(15, 23, 42, 0.35);
         z-index: 9998;
         display: none;
         align-items: center;
@@ -159,16 +240,54 @@
 </style>
 
 <footer class="am-footer">
-    <div class="container am-footer-inner">
-        <div>
-            <span class="am-footer-brand">Borsa de Treball: Aula Magna</span>
-            <span> · © <?= date('Y') ?> Tots els drets reservats.</span>
+    <div class="container">
+        <div class="am-footer-grid">
+            <!-- Columna 1: Marca i contacte -->
+            <div>
+                <div class="am-footer-brand">
+                    Borsa de Treball · Aula Magna
+                </div>
+                <p class="am-footer-desc">
+                    Connectem talent amb empreses compromeses. Publica ofertes, gestiona candidatures i fes créixer el teu equip des d'un sol lloc.
+                </p>
+                <a href="mailto:oriolsubiros@gmail.com" class="am-footer-contact">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                        <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                    oriolsubiros@gmail.com
+                </a>
+            </div>
+
+            <!-- Columna 2: Plataforma -->
+            <div>
+                <h4 class="am-footer-title">Plataforma</h4>
+                <ul class="am-footer-list">
+                    <li><a href="/ofertes">Explorar ofertes</a></li>
+                    <li><a href="/auth">Iniciar sessió / Registre</a></li>
+                    <li><a href="/empresa">Espai Empreses</a></li>
+                    <li><a href="/perfil">El meu perfil</a></li>
+                </ul>
+            </div>
+
+            <!-- Columna 3: Legal i Privacitat -->
+            <div>
+                <h4 class="am-footer-title">Legal i Privacitat</h4>
+                <ul class="am-footer-list">
+                    <li><a href="/legal/avis_legal.php">Avís Legal</a></li>
+                    <li><a href="/legal/privacitat.php">Política de Privacitat</a></li>
+                    <li><a href="/legal/cookies.php">Política de Cookies</a></li>
+                    <li><button type="button" onclick="obrirConfigCookies()">Configurar cookies</button></li>
+                </ul>
+            </div>
         </div>
-        <div class="am-footer-links">
-            <a href="/legal/avis_legal.php">Avís Legal</a>
-            <a href="/legal/privacitat.php">Política de Privacitat</a>
-            <a href="/legal/cookies.php">Política de Cookies</a>
-            <button type="button" onclick="obrirConfigCookies()">Configurar cookies</button>
+
+        <div class="am-footer-bottom">
+            <div>© <?= date('Y') ?> <strong>Aula Magna</strong>. Tots els drets reservats.</div>
+            <div class="am-footer-badge">
+                <span class="am-footer-badge-dot"></span>
+                borsa.aulamagna.es
+            </div>
         </div>
     </div>
 </footer>
@@ -196,7 +315,7 @@
         <div class="cookie-item">
             <div>
                 <strong style="font-size: 0.9rem;">Cookies tècniques (Necessàries)</strong>
-                <div style="font-size: 0.8rem; color: var(--muted, #64748b);">Manteniment de sessió (`PHPSESSID`), seguretat i preferències de navegació.</div>
+                <div style="font-size: 0.8rem; color: var(--muted, #64748b);">Manteniment de sessió (<code>PHPSESSID</code>), seguretat i preferències de navegació.</div>
             </div>
             <input type="checkbox" checked disabled style="width: auto; margin: 0;">
         </div>

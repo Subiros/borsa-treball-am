@@ -390,7 +390,7 @@ window.addEventListener('resize', () => {
 });
 </script>
 
-<?= include __DIR__ . '/../includes/footer.php';?>
+<?php include __DIR__ . '/../includes/footer.php';?>
 
 </body>
 </html>

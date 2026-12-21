@@ -12,35 +12,96 @@ if (isset($_SESSION['usuari_id'], $_SESSION['rol']) && $_SESSION['rol'] === 'emp
 ?>
 <link rel="icon" type="image/jpg" href="/favicon.jpg">
 <style>
-    /* Manté el menú en una sola línia al costat del títol en escriptori */
+    header.am-header {
+        background: #10213b;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 14px 0;
+        position: sticky;
+        top: 0;
+        z-index: 999;
+    }
+
+    header.am-header .container {
+        max-width: 1240px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    header.am-header .logo {
+        color: #ffffff;
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    header.am-header nav {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    header.am-header nav > a {
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        white-space: nowrap;
+        padding: 6px 0;
+        transition: color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    header.am-header nav > a:hover,
+    header.am-header nav > a.active {
+        color: #ffffff;
+    }
+
+    header.am-header nav > a.nav-logout {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        transition: background 0.15s ease;
+    }
+
+    header.am-header nav > a.nav-logout:hover {
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    header.am-header .nav-sliding-line {
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        height: 2px;
+        background: #ffffff;
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.22s ease, width 0.22s ease, opacity 0.2s ease;
+    }
+
     @media (min-width: 860px) {
-        header .container {
-            max-width: 1240px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+        header.am-header .container,
+        header.am-header nav {
             flex-wrap: nowrap;
-            gap: 16px;
-        }
-        header .logo {
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-        header nav {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: nowrap;
-        }
-        header nav > a {
-            white-space: nowrap;
-            font-size: 0.92rem;
         }
     }
 </style>
-<header>
+
+<header class="am-header">
     <div class="container">
-        <a href="/index" class="logo">Borsa de Treball: Aula Magna</a>
+        <a href="/index" class="logo">Borsa de Treball · Aula Magna</a>
         <nav>
             <a href="/ofertes" class="<?= ($pagina_actual === 'index.php' || $pagina_actual === 'oferta.php') ? 'active' : '' ?>">Ofertes</a>
 
@@ -56,13 +117,16 @@ if (isset($_SESSION['usuari_id'], $_SESSION['rol']) && $_SESSION['rol'] === 'emp
                     <?php endif; ?>
                 <?php elseif ($_SESSION['rol'] === 'candidat'): ?>
                     <a href="/perfil" class="nav-profile <?= $pagina_actual === 'perfil.php' ? 'active' : '' ?>">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
                         Perfil
                     </a>
                 <?php endif; ?>
 
                 <?php include __DIR__ . '/notificacions_widget.php'; ?>
-                <a href="/logout">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
+                <a href="/logout" class="nav-logout">Sortir (<?= htmlspecialchars($_SESSION['nom']) ?>)</a>
             <?php else: ?>
                 <a href="/auth" class="<?= $pagina_actual === 'auth.php' ? 'active' : '' ?>">Accedir / Registrar-se</a>
             <?php endif; ?>
@@ -73,74 +137,75 @@ if (isset($_SESSION['usuari_id'], $_SESSION['rol']) && $_SESSION['rol'] === 'emp
 </header>
 
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    const nav = document.querySelector('header nav');
-    const linia = document.getElementById('nav-sliding-line');
-    if (!nav || !linia) return;
+    document.addEventListener('DOMContentLoaded', () => {
+        const nav = document.querySelector('header.am-header nav');
+        const linia = document.getElementById('nav-sliding-line');
+        if (!nav || !linia) return;
 
-    const enllacos = Array.from(nav.querySelectorAll(':scope > a'));
-    const actiu = nav.querySelector(':scope > a.active');
+        const enllacos = Array.from(nav.querySelectorAll(':scope > a:not(.nav-logout)'));
+        const actiu = nav.querySelector(':scope > a.active:not(.nav-logout)');
 
-    function moureLinia(el, animar = true) {
-        if (!el) {
-            linia.style.opacity = '0';
-            return;
-        }
-        const navRect = nav.getBoundingClientRect();
-        const elRect = el.getBoundingClientRect();
-        const esquerra = elRect.left - navRect.left;
-        const amplada = elRect.width;
+        function moureLinia(el, animar = true) {
+            if (!el) {
+                linia.style.opacity = '0';
+                return;
+            }
+            const navRect = nav.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            const esquerra = elRect.left - navRect.left;
+            const amplada = elRect.width;
 
-        if (!animar) {
-            linia.style.transition = 'none';
-        }
-        linia.style.width = amplada + 'px';
-        linia.style.transform = `translateX(${esquerra}px)`;
-        linia.style.opacity = '1';
-
-        if (!animar) {
-            linia.offsetHeight; // Força repintat perquè la següent transició s'animi
-            linia.style.transition = '';
-        }
-    }
-
-    // 1. Recuperar posició anterior si venim d'un clic al menú
-    const posAnterior = sessionStorage.getItem('nav_line_prev');
-    if (posAnterior && actiu) {
-        try {
-            const { left, width } = JSON.parse(posAnterior);
-            linia.style.transition = 'none';
-            linia.style.width = width + 'px';
-            linia.style.transform = `translateX(${left}px)`;
+            if (!animar) {
+                linia.style.transition = 'none';
+            }
+            linia.style.width = amplada + 'px';
+            linia.style.transform = `translateX(${esquerra}px)`;
             linia.style.opacity = '1';
-            linia.offsetHeight;
-            linia.style.transition = '';
-            sessionStorage.removeItem('nav_line_prev');
 
-            requestAnimationFrame(() => moureLinia(actiu, true));
-        } catch (e) {
+            if (!animar) {
+                linia.offsetHeight;
+                linia.style.transition = '';
+            }
+        }
+
+        const posAnterior = sessionStorage.getItem('nav_line_prev');
+        if (posAnterior && actiu) {
+            try {
+                const {
+                    left,
+                    width
+                } = JSON.parse(posAnterior);
+                linia.style.transition = 'none';
+                linia.style.width = width + 'px';
+                linia.style.transform = `translateX(${left}px)`;
+                linia.style.opacity = '1';
+                linia.offsetHeight;
+                linia.style.transition = '';
+                sessionStorage.removeItem('nav_line_prev');
+
+                requestAnimationFrame(() => moureLinia(actiu, true));
+            } catch (e) {
+                moureLinia(actiu, false);
+            }
+        } else {
             moureLinia(actiu, false);
         }
-    } else {
-        moureLinia(actiu, false);
-    }
 
-    // 2. Guardar la posició en clicar per fer el desplaçament continu en carregar la següent pàgina
-    enllacos.forEach(link => {
-        link.addEventListener('click', () => {
-            const origen = actiu || link;
-            const navRect = nav.getBoundingClientRect();
-            const orRect = origen.getBoundingClientRect();
-            sessionStorage.setItem('nav_line_prev', JSON.stringify({
-                left: orRect.left - navRect.left,
-                width: orRect.width
-            }));
+        enllacos.forEach(link => {
+            link.addEventListener('click', () => {
+                const origen = actiu || link;
+                const navRect = nav.getBoundingClientRect();
+                const orRect = origen.getBoundingClientRect();
+                sessionStorage.setItem('nav_line_prev', JSON.stringify({
+                    left: orRect.left - navRect.left,
+                    width: orRect.width
+                }));
+            });
+
+            link.addEventListener('mouseenter', () => moureLinia(link, true));
         });
 
-        link.addEventListener('mouseenter', () => moureLinia(link, true));
+        nav.addEventListener('mouseleave', () => moureLinia(actiu, true));
+        window.addEventListener('resize', () => moureLinia(actiu, false));
     });
-
-    nav.addEventListener('mouseleave', () => moureLinia(actiu, true));
-    window.addEventListener('resize', () => moureLinia(actiu, false));
-});
 </script>
