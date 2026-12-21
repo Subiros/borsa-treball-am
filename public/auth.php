@@ -14,7 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pass2 = $_POST['password_confirm'];
         $rol = $_POST['rol'];
 
-        if ($pass1 !== $pass2) {
+        if (empty($_POST['accepto_privacitat'])) {
+            $missatge = "Has d'acceptar la Política de Privacitat i l'Avís Legal per crear un compte.";
+        } elseif ($pass1 !== $pass2) {
             $missatge = "Les contrasenyes no coincideixen.";
         } else {
             $password = password_hash($pass1, PASSWORD_DEFAULT);
@@ -227,6 +229,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="password" name="password" id="pass1" placeholder="Contrasenya" required>
                 <input type="password" name="password_confirm" id="pass2" placeholder="Repeteix la contrasenya"
                     required>
+                <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem; color: var(--text, #334155); margin: 12px 0 16px; cursor: pointer; line-height: 1.4;">
+                    <input type="checkbox" name="accepto_privacitat" value="1" required style="width: auto; margin: 3px 0 0; flex-shrink: 0;">
+                    <span>
+                        He llegit i accepto la
+                        <a href="/legal/privacitat.php" target="_blank" style="color: var(--brand, #10213b); font-weight: 600; text-decoration: underline;">Política de Privacitat</a>
+                        i l'<a href="/legal/avis_legal.php" target="_blank" style="color: var(--brand, #10213b); font-weight: 600; text-decoration: underline;">Avís Legal</a>.
+                    </span>
+                </label>
                 <button type="submit" name="registre" style="width: 100%;">Registrar-me</button>
             </form>
             <p style="text-align: center; margin-top: 18px; font-size: 0.9rem; color: var(--muted);">
