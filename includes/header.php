@@ -47,7 +47,7 @@ if (isset($_SESSION['usuari_id'], $_SESSION['rol']) && $_SESSION['rol'] === 'emp
             <?php if (isset($_SESSION['usuari_id'])): ?>
                 <?php if ($_SESSION['rol'] === 'admin'): ?>
                     <a href="/admin" class="<?= ($pagina_actual === 'admin.php' || $pagina_actual === 'admin_usuari.php' || $pagina_actual === 'admin_correu.php') ? 'active' : '' ?>" style="font-weight: 600;">Panell Admin</a>
-                    <a href="/admin_db.php" class="<?= $pagina_actual === 'admin_db.php' ? 'active' : '' ?>">Gestor BD</a>
+                    <a href="/gestio_administrador_base_de_dades.php" class="<?= $pagina_actual === 'gestio_administrador_base_de_dades.php' ? 'active' : '' ?>">Gestor BD</a>
                 <?php elseif ($_SESSION['rol'] === 'empresa'): ?>
                     <a href="/empresa" class="<?= ($pagina_actual === 'empresa.php' || $pagina_actual === 'gestionar_oferta.php') ? 'active' : '' ?>">Panell Empresa</a>
                     <a href="/zona_empresa/editar_perfil_empresa.php" class="<?= ($pagina_actual === 'editar_perfil_empresa.php' || $pagina_actual === 'perfil_empresa.php') ? 'active' : '' ?>">Perfil Empresa</a>
