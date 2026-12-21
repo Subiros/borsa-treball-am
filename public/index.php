@@ -240,8 +240,20 @@ function urlPaginacio(int $num_pag): string {
         <div class="ofertes-grid">
             <?php foreach ($ofertes as $oferta): ?>
                 <?php 
-                $avui = date('Y-m-d');
-                $tancada = (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
+                $zona = new DateTimeZone('Europe/Madrid');
+                $avui = new DateTimeImmutable('today', $zona);
+                $tancada = false;
+                $dies_restants = null;
+                if (!empty($oferta['data_tancament'])) {
+                    $tancament = new DateTimeImmutable(
+                        $oferta['data_tancament'],
+                        $zona
+                    );
+                    $dies_restants = (int) $avui->diff($tancament)->format('%r%a');
+                    if ($dies_restants < 0) {
+                        $tancada = true;
+                    }
+                }
                 ?>
                 <div class="card card-clickable oferta-card oferta-reveal" onclick="window.location.href='oferta.php?id=<?= $oferta['id'] ?>'">
                     <div>
@@ -262,6 +274,10 @@ function urlPaginacio(int $num_pag): string {
                             </div>
                             <?php if ($tancada): ?>
                                 <span class="badge badge-closed">Inscripció tancada</span>
+                                <?php elseif ($dies_restants !== null && $dies_restants <= 10): ?>
+                                    <span class="badge badge-dies">Queda poc!</span>
+                                <?php else: ?>
+                                    <span class="badge badge-open">Inscripció oberta</span>
                             <?php endif; ?>
                         </div>
 

@@ -192,8 +192,23 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
         <?php endif; ?>
 
         <div class="card">
-            <div
-                style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+            <?php
+            $zona = new DateTimeZone('Europe/Madrid');
+            $avui = new DateTimeImmutable('today', $zona);
+            $tancada = false;
+            $dies_restants = null;
+            if (!empty($oferta['data_tancament'])) {
+                $tancament = new DateTimeImmutable(
+                    $oferta['data_tancament'],
+                    $zona
+                );
+                $dies_restants = (int) $avui->diff($tancament)->format('%r%a');
+                if ($dies_restants < 0) {
+                    $tancada = true;
+                }
+            }
+            ?>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
                 <div>
                     <h1><?= htmlspecialchars($oferta['titol']) ?></h1>
                     <p class="subtitle" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -211,13 +226,23 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                         <?php endif; ?>
                     </p>
                 </div>
+
                 <?php if ($es_pendent): ?>
-                    <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⏳ Pendent de
-                        validar</span>
+                    <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">
+                        ⏳ Pendent de validar
+                    </span>
                 <?php elseif ($tancada): ?>
-                    <span class="badge badge-closed">Inscripció tancada</span>
+                    <span class="badge badge-closed-inside">
+                        Inscripció tancada
+                    </span>
+                <?php elseif ($dies_restants !== null && $dies_restants <= 10): ?>
+                    <span class="badge badge-dies-inside">
+                        Aquesta oferta tanca en <?= $dies_restants ?> dies
+                    </span>
                 <?php else: ?>
-                    <span class="badge badge-open">Oferta oberta</span>
+                    <span class="badge badge-open-inside">
+                        Oferta oberta
+                    </span>
                 <?php endif; ?>
             </div>
 
