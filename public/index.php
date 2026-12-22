@@ -502,6 +502,11 @@ function urlPaginacio(int $num_pag): string
                         <?php endif; ?>
                     </div>
                 </form>
+                <?php if ($candidat_actual_id > 0): ?>
+                    <a href="/recomanacions.php" style="display: block; text-align: center; margin-top: 10px; padding: 9px 14px; background: #10213b; color: #ffffff; border-radius: 6px; font-size: 0.88rem; font-weight: 600; text-decoration: none; transition: opacity 0.15s;">
+                        Cercar ofertes personalitzades
+                    </a>
+                <?php endif; ?>
             </aside>
 
             <!-- RESULTATS -->
