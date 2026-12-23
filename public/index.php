@@ -360,14 +360,15 @@ function urlPaginacio(int $num_pag): string
 
         /* Si hi ha 4, 7, 10, 13... ofertes (residu 1 en files de 3):
            les 2 últimes es reparteixen al 50% perquè mai quedi 1 sola */
-        .ofertes-grid .card.oferta-card:nth-child(3n+1):nth-last-child(1),
-        .ofertes-grid .card.oferta-card:nth-child(3n):nth-last-child(2) {
-            flex: 1 1 calc((100% - 20px) / 2);
-        }
+        @media (min-width: 1101px) {
+            .ofertes-grid .card.oferta-card:nth-child(3n+1):nth-last-child(1),
+            .ofertes-grid .card.oferta-card:nth-child(3n):nth-last-child(2) {
+                flex: 1 1 calc((100% - 20px) / 2);
+            }
 
-        /* Si a la graella només hi ha 1 única oferta en total, que ocupi tot */
-        .ofertes-grid .card.oferta-card:only-child {
-            flex: 1 1 100%;
+            .ofertes-grid .card.oferta-card:only-child {
+                flex: 1 1 100%;
+            }
         }
 
         .ofertes-grid .card.oferta-card .card-footer {
@@ -383,7 +384,7 @@ function urlPaginacio(int $num_pag): string
             }
         }
 
-        /* Mòbil: filtres a sobre i 1 columna (10 ofertes = 10 files) */
+        /* Mòbil: filtres a sobre i 1 columna sempre (10 ofertes = 10 files) */
         @media (max-width: 860px) {
             .ofertes-layout {
                 grid-template-columns: 1fr;

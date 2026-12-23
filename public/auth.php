@@ -49,6 +49,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['foto_perfil'] = $usuari['foto_perfil'];
             }
 
+            // Si l'admin ha forçat el canvi de contrasenya, l'obliguem a canviar-la abans d'entrar
+            if ((int)($usuari['forcar_canvi_password'] ?? 0) === 1) {
+                $_SESSION['forcar_canvi_password'] = true;
+                header("Location: /auth/canviar_password.php");
+                exit;
+            } else {
+                unset($_SESSION['forcar_canvi_password']);
+            }
+
             // Validar que el redirect sigui una ruta interna segura (comenci per / i no per //)
             $te_redirect_valid = ($redirect !== '' && str_starts_with($redirect, '/') && !str_starts_with($redirect, '//'));
 
