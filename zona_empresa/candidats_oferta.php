@@ -233,7 +233,7 @@ $tancada = (($oferta['estat'] ?? 'oberta') === 'tancada') || (!empty($oferta['da
                 </p>
             </div>
             <?php if ($tancada): ?>
-                <span class="badge badge-closed">🔒 Selecció tancada</span>
+                <span class="badge badge-closed">Selecció tancada</span>
             <?php else: ?>
                 <span class="badge badge-open">Activa</span>
             <?php endif; ?>
@@ -291,6 +291,22 @@ $tancada = (($oferta['estat'] ?? 'oberta') === 'tancada') || (!empty($oferta['da
                     $respostes_cand = !empty($c['respostes']) ? json_decode($c['respostes'], true) : [];
                     if (!is_array($respostes_cand)) $respostes_cand = [];
 
+                    $respostes_text = [];
+                    $documents_adjunts = [];
+                    foreach ($respostes_cand as $resp_item) {
+                        $valor_resp = trim($resp_item['resposta'] ?? '');
+                        $es_document = (($resp_item['tipus'] ?? '') === 'file')
+                                    || (str_contains($valor_resp, '/uploads/') && str_ends_with(strtolower($valor_resp), '.pdf'));
+                        if ($es_document && $valor_resp !== '') {
+                            $documents_adjunts[] = [
+                                'pregunta' => $resp_item['pregunta'],
+                                'ruta' => $valor_resp
+                            ];
+                        } else {
+                            $respostes_text[] = $resp_item;
+                        }
+                    }
+
                     $passades_cand = $c['_passades'];
                     $es_descartat = $c['_es_descartat'];
                     $ja_valorat_actual = $c['_ja_valorat'];
@@ -302,7 +318,7 @@ $tancada = (($oferta['estat'] ?? 'oberta') === 'tancada') || (!empty($oferta['da
                                     <span style="font-weight: 700; font-size: 1.05rem; color: #6b7280;">
                                         <?= htmlspecialchars($c['nom']) ?>
                                     </span>
-                                    <span class="badge" style="background: #e5e7eb; color: #4b5563;">✕ Descartat</span>
+                                    <span class="badge" style="background: #e5e7eb; color: #4b5563;">Descartat</span>
                                 <?php else: ?>
                                     <a href="/veure_perfil.php?id=<?= (int)$c['candidat_id'] ?>" target="_blank" style="font-weight: 700; font-size: 1.05rem; color: var(--brand); text-decoration: none;">
                                         <?= htmlspecialchars($c['nom']) ?>
@@ -329,10 +345,10 @@ $tancada = (($oferta['estat'] ?? 'oberta') === 'tancada') || (!empty($oferta['da
                                 </div>
                             <?php endif; ?>
 
-                            <!-- Respostes a les preguntes de l'empresa -->
-                            <?php if (!empty($respostes_cand)): ?>
+                            <!-- Respostes a les preguntes de text/número -->
+                            <?php if (!empty($respostes_text)): ?>
                                 <div style="background: var(--bg); padding: 10px 14px; border-radius: 6px; margin-bottom: 10px; font-size: 0.9rem;">
-                                    <?php foreach ($respostes_cand as $resp_item): ?>
+                                    <?php foreach ($respostes_text as $resp_item): ?>
                                         <div style="margin-bottom: 6px;">
                                             <strong style="color: <?= $es_descartat ? '#6b7280' : 'var(--text)' ?>;"><?= htmlspecialchars($resp_item['pregunta']) ?>:</strong>
                                             <span style="color: var(--muted);"><?= htmlspecialchars($resp_item['resposta']) ?></span>
@@ -341,15 +357,22 @@ $tancada = (($oferta['estat'] ?? 'oberta') === 'tancada') || (!empty($oferta['da
                                 </div>
                             <?php endif; ?>
 
+                            <!-- Botons de perfil i documents adjunts -->
                             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                                 <?php if ($es_descartat): ?>
                                     <span class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem; pointer-events: none; color: #9ca3af; border-color: #d1d5db;">Veure perfil</span>
-                                    <?php if (!empty($c['cv_ruta'])): ?>
+                                    <?php foreach ($documents_adjunts as $doc): ?>
+                                        <span class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem; pointer-events: none; color: #9ca3af; border-color: #d1d5db;"><?= htmlspecialchars($doc['pregunta']) ?> (PDF)</span>
+                                    <?php endforeach; ?>
+                                    <?php if (empty($documents_adjunts) && !empty($c['cv_ruta'])): ?>
                                         <span class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem; pointer-events: none; color: #9ca3af; border-color: #d1d5db;">CV (PDF)</span>
                                     <?php endif; ?>
                                 <?php else: ?>
                                     <a href="/veure_perfil.php?id=<?= (int)$c['candidat_id'] ?>" target="_blank" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem;">Veure perfil</a>
-                                    <?php if (!empty($c['cv_ruta'])): ?>
+                                    <?php foreach ($documents_adjunts as $doc): ?>
+                                        <a href="<?= htmlspecialchars($doc['ruta']) ?>" target="_blank" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem;"><?= htmlspecialchars($doc['pregunta']) ?> (PDF)</a>
+                                    <?php endforeach; ?>
+                                    <?php if (empty($documents_adjunts) && !empty($c['cv_ruta'])): ?>
                                         <a href="<?= htmlspecialchars($c['cv_ruta']) ?>" target="_blank" class="btn btn-outline" style="padding: 5px 12px; font-size: 0.84rem;">Veure CV (PDF)</a>
                                     <?php endif; ?>
                                 <?php endif; ?>
@@ -362,11 +385,11 @@ $tancada = (($oferta['estat'] ?? 'oberta') === 'tancada') || (!empty($oferta['da
                                 <input type="hidden" name="candidatura_id" value="<?= (int)$c['candidatura_id'] ?>">
                                 <input type="hidden" name="candidat_id" value="<?= (int)$c['candidat_id'] ?>">
                                 <button type="submit" name="nou_estat" value="en_proces" style="margin: 0; padding: 8px 12px; font-size: 0.84rem; background: #166534;">
-                                    ✓ Passar fase
+                                    Passar fase
                                 </button>
                                 <input type="hidden" name="canviar_estat_candidat" value="1">
                                 <button type="submit" name="nou_estat" value="descartat" style="margin: 0; padding: 8px 12px; font-size: 0.84rem; background: #dc2626;" onclick="return confirm('Segur que vols descartar aquest candidat?');">
-                                    ✕ Descartar
+                                    Descartar
                                 </button>
                             </form>
                         <?php endif; ?>

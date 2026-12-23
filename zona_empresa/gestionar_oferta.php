@@ -47,7 +47,8 @@ function processarPreguntesPost(): ?string
     foreach ($textos as $i => $txt) {
         $txt = trim($txt);
         if ($txt !== '') {
-            $t = (isset($tipus[$i]) && $tipus[$i] === 'number') ? 'number' : 'text';
+            $t_raw = $tipus[$i] ?? 'text';
+            $t = in_array($t_raw, ['text', 'number', 'file'], true) ? $t_raw : 'text';
             $resultat[] = [
                 'text' => $txt,
                 'tipus' => $t
@@ -80,7 +81,6 @@ if ($esta_tancada) {
 
 // Processar l'eliminació de l'oferta des de dins d'editar
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['eliminar_oferta']) && $es_edicio) {
-    // Esborrem primer candidatures associades si no tens ON DELETE CASCADE
     $pdo->prepare("DELETE FROM candidatures WHERE oferta_id = ?")->execute([$oferta['id']]);
     $pdo->prepare("DELETE FROM ofertes WHERE id = ? AND empresa_id = ?")->execute([$oferta['id'], $empresa_id]);
 
@@ -108,7 +108,6 @@ if (!$es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_
         $oferta['descripcio'] = $descripcio;
         $oferta['preguntes'] = $preguntes_json ?? '[]';
     } else {
-        // Comprovar si l'empresa està verificada
         $stmtEmp = $pdo->prepare("SELECT verificada, nom, email FROM usuaris WHERE id = ?");
         $stmtEmp->execute([$empresa_id]);
         $emp_info = $stmtEmp->fetch(PDO::FETCH_ASSOC);
@@ -122,16 +121,15 @@ if (!$es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_
         $stmtIns->execute([$empresa_id, $titol, $ubicacio, $sou, $horari, $data_tancament, $descripcio, $preguntes_json, $es_verificada]);
 
         if ($es_verificada === 0) {
-            // Notificar i enviar correu a l'administrador
             $stmtAdmin = $pdo->query("SELECT id, email FROM usuaris WHERE rol = 'admin' ORDER BY id ASC LIMIT 1");
             $admin = $stmtAdmin->fetch(PDO::FETCH_ASSOC);
 
             if ($admin) {
                 $titol_notif = "Nova oferta pendent de validar: " . $titol;
                 $cos_notif = "L'empresa no verificada «" . ($emp_info['nom'] ?? $_SESSION['nom']) . "» ha creat una nova oferta que requereix la teva aprovació:\n\n"
-                           . "Títol: " . $titol . "\n"
-                           . "Ubicació: " . $ubicacio . "\n\n"
-                           . "Revisa-la i valida-la al Panell d'Administració: https://borsa.aulamagna.es/admin";
+                    . "Títol: " . $titol . "\n"
+                    . "Ubicació: " . $ubicacio . "\n\n"
+                    . "Revisa-la i valida-la al Panell d'Administració: https://borsa.aulamagna.es/admin";
 
                 $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)")
                     ->execute([$admin['id'], $titol_notif, $cos_notif, "admin.php"]);
@@ -218,7 +216,6 @@ if ($es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['canviar
 
                 $missatge = "Candidat aprovat a la fase \"" . $fase_actual_nom . "\" i notificat.";
             } elseif ($nou_estat === 'descartat') {
-                // Marcar com a descartat (sense eliminar-lo de la BD) i notificar
                 $stmtUpd = $pdo->prepare("UPDATE candidatures SET estat = 'descartat' WHERE id = ?");
                 $stmtUpd->execute([$candidatura_id]);
 
@@ -236,7 +233,6 @@ if ($es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['canviar
 if ($es_edicio && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['afegir_fase'])) {
     $nova_fase = trim($_POST['nova_fase']);
     if ($nova_fase !== '') {
-        // Comprovar si hi ha candidats actius (no descartats) pendents de valorar a la fase actual
         $pendents_actual = 0;
         if ($fase_actual_nom !== '') {
             $stmtActius = $pdo->prepare("SELECT fases_passades FROM candidatures WHERE oferta_id = ? AND estat != 'descartat'");
@@ -289,10 +285,6 @@ if ($es_edicio) {
     $stmtCand->execute([$oferta_id]);
     $raw_candidats = $stmtCand->fetchAll(PDO::FETCH_ASSOC);
 
-    // Preparem metadades i ordenem:
-    // Prioritat 1: No valorats en la fase actual (a dalt de tot)
-    // Prioritat 2: Ja valorats en la fase actual (en procés)
-    // Prioritat 3: Descartats (a baix de tot, en gris)
     foreach ($raw_candidats as &$c) {
         $passades = !empty($c['fases_passades']) ? json_decode($c['fases_passades'], true) : [];
         if (!is_array($passades))
@@ -371,9 +363,9 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
              ========================================================= -->
             <div class="card">
                 <h1>Publicar nova oferta</h1>
-                <p class="subtitle">Omple les dades de la vacant i afegeix preguntes per als candidats si ho necessites.</p>
+                <p class="subtitle">Omple les dades de la vacant i afegeix preguntes o documents requerits per als candidats si ho necessites.</p>
 
-                <form method="POST" style="margin-top: 14px;">
+                <form method="POST" style="margin-top: 14px;" onsubmit="sincronitzarEditor()">
                     <input type="text" name="titol" value="<?= htmlspecialchars($oferta['titol']) ?>"
                         placeholder="Títol del lloc de treball *" required>
                     <input type="text" name="ubicacio" value="<?= htmlspecialchars($oferta['ubicacio']) ?>"
@@ -423,7 +415,7 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                     </div>
                     <textarea name="descripcio" id="input-descripcio-ocult" style="display: none;"></textarea>
 
-                    <!-- Secció de preguntes personalitzades -->
+                    <!-- Secció de preguntes personalitzades (Text / Número / Document PDF) -->
                     <div
                         style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; margin-bottom: 18px;">
                         <div
@@ -431,7 +423,7 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                             <div>
                                 <h3 style="margin-bottom: 2px;">Preguntes per als candidats (opcional)</h3>
                                 <p class="subtitle" style="margin-bottom: 0; font-size: 0.85rem;">Els candidats hauran de
-                                    respondre-les obligatòriament en inscriure's.</p>
+                                    respondre-les o adjuntar el document obligatòriament en inscriure's.</p>
                             </div>
                             <button type="button" class="btn btn-outline"
                                 style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onclick="afegirPregunta()">+
@@ -442,12 +434,11 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                             <?php foreach ($preguntes_actuals as $p): ?>
                                 <div class="pregunta-row" style="display: flex; gap: 8px; align-items: center;">
                                     <input type="text" name="pregunta_text[]" value="<?= htmlspecialchars($p['text']) ?>"
-                                        placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
+                                        placeholder="Ex: Adjunta el teu CV, carta de presentació..." style="flex: 1; margin-bottom: 0;" required>
                                     <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
-                                        <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text
-                                        </option>
-                                        <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número
-                                        </option>
+                                        <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text</option>
+                                        <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número</option>
+                                        <option value="file" <?= ($p['tipus'] ?? '') === 'file' ? 'selected' : '' ?>>Document (PDF)</option>
                                     </select>
                                     <button type="button" class="btn btn-outline"
                                         style="width: auto; padding: 8px 11px; color: #dc2626;"
@@ -486,7 +477,7 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                             <?php $es_ultima = ($idx === count($fases_oferta) - 1); ?>
                             <span
                                 style="padding: 5px 12px; border-radius: 6px; font-size: 0.86rem; font-weight: 600; background: <?= $es_ultima ? '#dbeafe' : '#f3f4f6' ?>; color: <?= $es_ultima ? '#1e40af' : '#4b5563' ?>; border: 1px solid <?= $es_ultima ? '#93c5fd' : 'var(--border)' ?>;">
-                                <?= ($idx + 1) ?>. <?= htmlspecialchars($f_nom) ?>             <?= $es_ultima ? '(Fase actual)' : '' ?>
+                                <?= ($idx + 1) ?>. <?= htmlspecialchars($f_nom) ?> <?= $es_ultima ? '(Fase actual)' : '' ?>
                             </span>
                         <?php endforeach; ?>
                     </div>
@@ -509,7 +500,7 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                 <?php endif; ?>
             </div>
 
-            <!-- BLOC 2: CANDIDATS INSCRITS (ORDENATS: PENDENTS A DALT -> VALORATS -> DESCARTATS EN GRIS) -->
+            <!-- BLOC 2: CANDIDATS INSCRITS -->
             <div class="card">
                 <h2>Candidats inscrits (<?= count($candidats) ?>)</h2>
 
@@ -558,13 +549,13 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                                                 <?php $superada = in_array($f_nom, $passades_cand, true); ?>
                                                 <span
                                                     style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; <?= ($superada && !$es_descartat) ? 'background: #dcfce7; color: #166534; border: 1px solid #86efac;' : 'background: #e5e7eb; color: #6b7280; border: 1px solid var(--border);' ?>">
-                                                    <?= $superada ? '✓' : '○' ?>                     <?= htmlspecialchars($f_nom) ?>
+                                                    <?= $superada ? '✓' : '○' ?> <?= htmlspecialchars($f_nom) ?>
                                                 </span>
                                             <?php endforeach; ?>
                                         </div>
                                     <?php endif; ?>
 
-                                    <!-- Respostes a les preguntes de l'empresa -->
+                                    <!-- Respostes a les preguntes de l'empresa (incloent documents PDF) -->
                                     <?php if (!empty($respostes_cand)): ?>
                                         <div
                                             style="background: var(--bg); padding: 10px 14px; border-radius: 6px; margin-bottom: 10px; font-size: 0.9rem;">
@@ -572,8 +563,17 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                                                 <div style="margin-bottom: 6px;">
                                                     <strong
                                                         style="color: <?= $es_descartat ? '#6b7280' : 'var(--text)' ?>;"><?= htmlspecialchars($resp_item['pregunta']) ?>:</strong>
-                                                    <span
-                                                        style="color: var(--muted);"><?= htmlspecialchars($resp_item['resposta']) ?></span>
+                                                    <?php if (($resp_item['tipus'] ?? 'text') === 'file' && !empty($resp_item['resposta'])): ?>
+                                                        <?php if ($es_descartat): ?>
+                                                            <span style="color: #9ca3af;">Document adjunt</span>
+                                                        <?php else: ?>
+                                                            <a href="<?= htmlspecialchars($resp_item['resposta']) ?>" target="_blank"
+                                                                style="color: var(--brand); font-weight: 600; text-decoration: underline;">Veure document ↗</a>
+                                                        <?php endif; ?>
+                                                    <?php else: ?>
+                                                        <span
+                                                            style="color: var(--muted);"><?= htmlspecialchars($resp_item['resposta']) ?></span>
+                                                    <?php endif; ?>
                                                 </div>
                                             <?php endforeach; ?>
                                         </div>
@@ -594,44 +594,28 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                                                 style="padding: 5px 12px; font-size: 0.84rem;">Veure perfil</a>
                                             <?php if (!empty($c['cv_ruta'])): ?>
                                                 <a href="<?= htmlspecialchars($c['cv_ruta']) ?>" target="_blank" class="btn btn-outline"
-                                                    style="padding: 5px 12px; font-size: 0.84rem;">Descarregar CV (PDF)</a>
+                                                    style="padding: 5px 12px; font-size: 0.84rem;">Veure CV (PDF)</a>
                                             <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                 </div>
 
-                                <!-- Acció de valoració per a la fase actual -->
-                                <?php if (!empty($fases_oferta)): ?>
-                                    <div style="flex-shrink: 0;">
-                                        <?php if ($es_descartat): ?>
-                                            <span class="badge"
-                                                style="background: #e5e7eb; color: #6b7280; padding: 6px 12px; font-size: 0.85rem;">
-                                                Procés finalitzat
-                                            </span>
-                                        <?php elseif ($ja_valorat_actual): ?>
-                                            <span class="badge"
-                                                style="background: #dcfce7; color: #166534; padding: 6px 12px; font-size: 0.85rem;">
-                                                ✓ Valorat a "<?= htmlspecialchars($fase_actual_nom) ?>"
-                                            </span>
-                                        <?php else: ?>
-                                            <form method="POST" style="display: flex; align-items: center; gap: 8px; margin: 0;"
-                                                onsubmit="return confirmarCanviEstat(this);">
-                                                <input type="hidden" name="candidatura_id" value="<?= $c['candidatura_id'] ?>">
-                                                <input type="hidden" name="candidat_id" value="<?= $c['candidat_id'] ?>">
-                                                <input type="hidden" name="candidat_nom" value="<?= htmlspecialchars($c['nom']) ?>">
-
-                                                <select name="nou_estat"
-                                                    style="width: auto; margin-bottom: 0; padding: 7px 10px; font-size: 0.88rem;" required>
-                                                    <option value="" disabled selected>Valorar fase...</option>
-                                                    <option value="en_proces">Segueix en procés</option>
-                                                    <option value="descartat">Descartat</option>
-                                                </select>
-
-                                                <button type="submit" name="canviar_estat_candidat"
-                                                    style="width: auto; padding: 7px 14px; font-size: 0.88rem;">Aplicar</button>
-                                            </form>
-                                        <?php endif; ?>
-                                    </div>
+                                <!-- Accions de valoració de la fase actual -->
+                                <?php if (!$es_descartat && $fase_actual_nom !== '' && !$ja_valorat_actual): ?>
+                                    <form method="POST" style="display: flex; gap: 8px; align-items: center;">
+                                        <input type="hidden" name="candidatura_id" value="<?= (int)$c['candidatura_id'] ?>">
+                                        <input type="hidden" name="candidat_id" value="<?= (int)$c['candidat_id'] ?>">
+                                        <input type="hidden" name="canviar_estat_candidat" value="1">
+                                        <button type="submit" name="nou_estat" value="en_proces"
+                                            style="background: #16a34a; padding: 7px 12px; font-size: 0.84rem;">
+                                            ✓ Passa fase
+                                        </button>
+                                        <button type="submit" name="nou_estat" value="descartat"
+                                            style="background: #dc2626; padding: 7px 12px; font-size: 0.84rem;"
+                                            onclick="return confirm('Segur que vols descartar aquest candidat?')">
+                                            ✕ Descartar
+                                        </button>
+                                    </form>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
@@ -642,23 +626,25 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
             <!-- BLOC 3: EDITAR DADES I PREGUNTES DE L'OFERTA -->
             <div class="card">
                 <h2>Editar dades de l'oferta</h2>
-                <form method="POST" style="margin-top: 12px;">
+                <form method="POST" style="margin-top: 14px;" onsubmit="sincronitzarEditor()">
                     <input type="text" name="titol" value="<?= htmlspecialchars($oferta['titol']) ?>"
-                        placeholder="Títol de l'oferta *" required>
+                        placeholder="Títol del lloc de treball *" required>
                     <input type="text" name="ubicacio" value="<?= htmlspecialchars($oferta['ubicacio']) ?>"
                         placeholder="Ubicació *" required>
-                    <input type="text" name="sou" value="<?= htmlspecialchars($oferta['sou'] ?? '') ?>"
-                        placeholder="Sou (opcional)">
-                    <input type="text" name="horari" value="<?= htmlspecialchars($oferta['horari'] ?? '') ?>"
+                    <input type="text" name="sou" value="<?= htmlspecialchars($oferta['sou']) ?>"
+                        placeholder="Sou orientatiu (opcional)">
+                    <input type="text" name="horari" value="<?= htmlspecialchars($oferta['horari']) ?>"
                         placeholder="Horari (opcional)">
                     <label style="display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px;">Data límit
                         d'inscripció (opcional)</label>
-                    <input type="date" name="data_tancament"
-                        value="<?= htmlspecialchars($oferta['data_tancament'] ?? '') ?>">
-                    <label style="display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px;">Descripció del lloc, requisits i condicions *</label>
+                    <input type="date" name="data_tancament" value="<?= htmlspecialchars($oferta['data_tancament'] ?? '') ?>">
+
+                    <label style="display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px;">Descripció del
+                        lloc *</label>
                     <div class="editor-wrapper">
                         <div class="editor-toolbar">
-                            <select onchange="aplicarFormat('formatBlock', this.value); this.selectedIndex=0;" title="Mida del text">
+                            <select onchange="aplicarFormat('formatBlock', this.value); this.selectedIndex=0;"
+                                title="Mida del text">
                                 <option value="" disabled selected>Mida / Títol</option>
                                 <option value="P">Text normal</option>
                                 <option value="H3">Subtítol (Mitjà)</option>
@@ -681,22 +667,20 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                             <button type="button" onclick="aplicarFormat('removeFormat')" title="Netejar format" style="color: var(--muted);">Netejar</button>
                         </div>
 
-                        <div id="editor-descripcio"
-                            class="editor-area"
-                            contenteditable="true"
-                            data-placeholder="Descriu les funcions, requisits, beneficis de l'empresa..."><?= netejarHtmlOferta($oferta['descripcio']) ?></div>
+                        <div id="editor-descripcio" class="editor-area" contenteditable="true"
+                            data-placeholder="Descriu les funcions, requisits, beneficis de l'empresa...">
+                            <?= netejarHtmlOferta($oferta['descripcio']) ?></div>
                     </div>
                     <textarea name="descripcio" id="input-descripcio-ocult" style="display: none;"></textarea>
 
-                    <!-- Gestió de preguntes personalitzades -->
+                    <!-- Secció de preguntes personalitzades (Text / Número / Document PDF) -->
                     <div
                         style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; margin-bottom: 18px;">
                         <div
                             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                             <div>
-                                <h3 style="margin-bottom: 2px;">Preguntes per als candidats</h3>
-                                <p class="subtitle" style="margin-bottom: 0; font-size: 0.85rem;">Modifica o afegeix
-                                    preguntes per a les noves inscripcions.</p>
+                                <h3 style="margin-bottom: 2px;">Preguntes per als candidats (opcional)</h3>
+                                <p class="subtitle" style="margin-bottom: 0; font-size: 0.85rem;">Afegeix preguntes de text, número o document (PDF) requerit.</p>
                             </div>
                             <button type="button" class="btn btn-outline"
                                 style="width: auto; padding: 6px 12px; font-size: 0.85rem;" onclick="afegirPregunta()">+
@@ -707,12 +691,11 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                             <?php foreach ($preguntes_actuals as $p): ?>
                                 <div class="pregunta-row" style="display: flex; gap: 8px; align-items: center;">
                                     <input type="text" name="pregunta_text[]" value="<?= htmlspecialchars($p['text']) ?>"
-                                        placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
+                                        placeholder="Ex: Adjunta el teu CV, carta de presentació..." style="flex: 1; margin-bottom: 0;" required>
                                     <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
-                                        <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text
-                                        </option>
-                                        <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número
-                                        </option>
+                                        <option value="text" <?= ($p['tipus'] ?? 'text') === 'text' ? 'selected' : '' ?>>Text</option>
+                                        <option value="number" <?= ($p['tipus'] ?? '') === 'number' ? 'selected' : '' ?>>Número</option>
+                                        <option value="file" <?= ($p['tipus'] ?? '') === 'file' ? 'selected' : '' ?>>Document (PDF)</option>
                                     </select>
                                     <button type="button" class="btn btn-outline"
                                         style="width: auto; padding: 8px 11px; color: #dc2626;"
@@ -722,83 +705,52 @@ $pot_afegir_fase = ($fase_actual_nom === '' || $pendents_de_valorar === 0);
                         </div>
                     </div>
 
-                    <button type="submit" name="actualitzar_oferta">Guardar canvis de l'oferta</button>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <button type="submit" name="actualitzar_oferta">Guardar canvis</button>
+                        <button type="submit" name="eliminar_oferta" formnovalidate
+                            style="background: #dc2626;"
+                            onclick="return confirm('Segur que vols eliminar aquesta oferta i totes les seves candidatures? Aquesta acció no es pot desfer.')">
+                            Eliminar oferta
+                        </button>
+                    </div>
                 </form>
             </div>
-            <?php if ($es_edicio): ?>
-            <div style="margin-top: 32px; padding: 18px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 12px;">
-                <h3 style="color: #991b1b; margin: 0 0 6px; font-size: 1rem;">Eliminar oferta</h3>
-                <p style="font-size: 0.88rem; color: #7f1d1d; margin-bottom: 14px;">
-                    Si elimines aquesta oferta s'esborraran permanentment les seves dades i totes les candidatures rebudes. Aquesta acció no es pot desfer.
-                </p>
-                <form method="POST" onsubmit="return confirm('Estàs segur que vols ELIMINAR permanentment aquesta oferta i les seves candidatures?');">
-                    <button type="submit" name="eliminar_oferta" style="background: #dc2626; color: #ffffff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">
-                        Eliminar oferta definitivament
-                    </button>
-                </form>
-            </div>
-        <?php endif; ?>
         <?php endif; ?>
     </div>
 
     <script>
-        function afegirPregunta() {
-            const contenidor = document.getElementById('llista-preguntes');
-            const fila = document.createElement('div');
-            fila.className = 'pregunta-row';
-            fila.style.cssText = 'display: flex; gap: 8px; align-items: center;';
-            fila.innerHTML = `
-        <input type="text" name="pregunta_text[]" placeholder="Escriu la pregunta..." style="flex: 1; margin-bottom: 0;" required>
-        <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
-            <option value="text">Text</option>
-            <option value="number">Número</option>
-        </select>
-        <button type="button" class="btn btn-outline" style="width: auto; padding: 8px 11px; color: #dc2626;" onclick="this.parentElement.remove()">✕</button>
-    `;
-            contenidor.appendChild(fila);
-        }
-
-        function confirmarCanviEstat(form) {
-            const select = form.querySelector('select[name="nou_estat"]');
-            const nom = form.querySelector('input[name="candidat_nom"]').value;
-
-            if (!select.value) {
-                alert("Selecciona primer un estat per al candidat.");
-                return false;
-            }
-
-            if (select.value === 'descartat') {
-                return confirm("Estàs segur que vols DESCARTAR a " + nom + "?\n\nSe li enviarà una notificació de canvi d'estat i quedarà bloquejat en gris dins d'aquesta oferta.");
-            }
-
-            return true;
-        }
-
         function aplicarFormat(comanda, valor = null) {
-            const editor = document.getElementById('editor-descripcio');
-            editor.focus();
             document.execCommand(comanda, false, valor);
+            document.getElementById('editor-descripcio').focus();
         }
 
-        // Sincronitzar el contingut de l'editor visual amb el camp ocult abans d'enviar
-        document.querySelectorAll('form').forEach(form => {
-            form.addEventListener('submit', function(e) {
-                const editor = this.querySelector('#editor-descripcio');
-                const hiddenInput = this.querySelector('#input-descripcio-ocult');
-                if (editor && hiddenInput) {
-                    const textPla = editor.innerText.trim();
-                    if (textPla === '') {
-                        e.preventDefault();
-                        alert("Si us plau, escriu la descripció de l'oferta.");
-                        editor.focus();
-                        return;
-                    }
-                    hiddenInput.value = editor.innerHTML;
-                }
-            });
-        });
+        function sincronitzarEditor() {
+            const editor = document.getElementById('editor-descripcio');
+            const hidden = document.getElementById('input-descripcio-ocult');
+            if (editor && hidden) {
+                hidden.value = editor.innerHTML.trim();
+            }
+        }
+
+        function afegirPregunta() {
+            const llista = document.getElementById('llista-preguntes');
+            const div = document.createElement('div');
+            div.className = 'pregunta-row';
+            div.style.cssText = 'display: flex; gap: 8px; align-items: center;';
+            div.innerHTML = `
+                <input type="text" name="pregunta_text[]" placeholder="Ex: Adjunta el teu CV, carta de presentació..." style="flex: 1; margin-bottom: 0;" required>
+                <select name="pregunta_tipus[]" style="width: auto; margin-bottom: 0;">
+                    <option value="text">Text</option>
+                    <option value="number">Número</option>
+                    <option value="file">Document (PDF)</option>
+                </select>
+                <button type="button" class="btn btn-outline" style="width: auto; padding: 8px 11px; color: #dc2626;" onclick="this.parentElement.remove()">✕</button>
+            `;
+            llista.appendChild(div);
+        }
     </script>
 
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 
 </html>

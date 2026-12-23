@@ -37,6 +37,10 @@ if ($es_pendent) {
 }
 
 $preguntes = !empty($oferta['preguntes']) ? json_decode($oferta['preguntes'], true) : [];
+if (!is_array($preguntes)) {
+    $preguntes = [];
+}
+
 $avui = date('Y-m-d');
 $tancada_manual = (($oferta['estat'] ?? 'oberta') === 'tancada');
 $tancada = $tancada_manual || (!empty($oferta['data_tancament']) && $oferta['data_tancament'] < $avui);
@@ -61,92 +65,116 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscriure'])) {
         $candidat_id = (int) $_SESSION['usuari_id'];
 
         $respostes_arr = [];
-        $falten_respostes = false;
+        $ruta_primer_doc = null;
+        $error_validacio = '';
+
+        $arrel_projecte = file_exists(__DIR__ . '/uploads') ? __DIR__ : dirname(__DIR__);
+        $carpeta_fisica = defined('RUTA_UPLOADS_FISICA') ? RUTA_UPLOADS_FISICA : $arrel_projecte . '/uploads/';
+        $carpeta_web = defined('RUTA_UPLOADS_WEB') ? RUTA_UPLOADS_WEB : '/uploads/';
+
         foreach ($preguntes as $idx => $p) {
-            $resp = trim($_POST['respostes'][$idx] ?? '');
-            if ($resp === '') {
-                $falten_respostes = true;
-            }
-            $respostes_arr[] = [
-                'pregunta' => $p['text'],
-                'resposta' => $resp
-            ];
-        }
-        $respostes_json = !empty($respostes_arr) ? json_encode($respostes_arr, JSON_UNESCAPED_UNICODE) : null;
+            $tipus = $p['tipus'] ?? 'text';
+            $text_pregunta = $p['text'] ?? '';
 
-        if ($falten_respostes) {
-            $missatge = "Si us plau, respon totes les preguntes de l'oferta.";
-        } else {
-            $origen_cv = $_POST['origen_cv'] ?? 'dispositiu';
-            $ruta_final_web = '';
+            if ($tipus === 'file') {
+                $origen_doc = $_POST['origen_doc'][$idx] ?? 'dispositiu';
+                $ruta_doc_web = '';
 
-            // OPCIÓ A: Arxiu ja desat al perfil
-            if ($origen_cv === 'perfil') {
-                $doc_id = (int) ($_POST['document_perfil_id'] ?? 0);
-                $stmtDocSel = $pdo->prepare("SELECT ruta FROM candidat_documents WHERE id = ? AND candidat_id = ?");
-                $stmtDocSel->execute([$doc_id, $candidat_id]);
-                $ruta_trobada = $stmtDocSel->fetchColumn();
+                // Opció A: Document desat al perfil
+                if ($origen_doc === 'perfil') {
+                    $doc_id = (int) ($_POST['doc_perfil_id'][$idx] ?? 0);
+                    $stmtDocSel = $pdo->prepare("SELECT ruta FROM candidat_documents WHERE id = ? AND candidat_id = ?");
+                    $stmtDocSel->execute([$doc_id, $candidat_id]);
+                    $ruta_trobada = $stmtDocSel->fetchColumn();
 
-                if ($ruta_trobada) {
-                    $ruta_final_web = $ruta_trobada;
-                } else {
-                    $missatge = "Selecciona un document vàlid del teu perfil.";
+                    if ($ruta_trobada) {
+                        $ruta_doc_web = $ruta_trobada;
+                    } else {
+                        $error_validacio = "Selecciona un document vàlid del teu perfil per a: «" . $text_pregunta . "».";
+                        break;
+                    }
                 }
-            }
-            // OPCIÓ B: Pujar un arxiu nou des del dispositiu
-            else {
-                if (isset($_FILES['cv']) && $_FILES['cv']['error'] === UPLOAD_ERR_OK) {
-                    $ext = strtolower(pathinfo($_FILES['cv']['name'], PATHINFO_EXTENSION));
-                    if ($ext === 'pdf') {
-                        $arrel_projecte = file_exists(__DIR__ . '/uploads') ? __DIR__ : dirname(__DIR__);
-                        $carpeta_fisica = defined('RUTA_UPLOADS_FISICA') ? RUTA_UPLOADS_FISICA : $arrel_projecte . '/uploads/';
-                        $carpeta_web = defined('RUTA_UPLOADS_WEB') ? RUTA_UPLOADS_WEB : '/uploads/';
+                // Opció B: Pujar un PDF nou des del dispositiu
+                else {
+                    if (isset($_FILES['respostes_file']['error'][$idx]) && $_FILES['respostes_file']['error'][$idx] === UPLOAD_ERR_OK) {
+                        $nom_original = $_FILES['respostes_file']['name'][$idx];
+                        $tmp_name = $_FILES['respostes_file']['tmp_name'][$idx];
+                        $ext = strtolower(pathinfo($nom_original, PATHINFO_EXTENSION));
 
-                        if (!is_dir($carpeta_fisica)) {
-                            mkdir($carpeta_fisica, 0755, true);
-                        }
+                        if ($ext === 'pdf') {
+                            if (!is_dir($carpeta_fisica)) {
+                                mkdir($carpeta_fisica, 0755, true);
+                            }
 
-                        $nom_arxiu = 'cv_' . $candidat_id . '_' . $oferta_id . '_' . time() . '.pdf';
-                        $ruta_fisica = $carpeta_fisica . $nom_arxiu;
-                        $ruta_web = $carpeta_web . $nom_arxiu;
+                            $nom_arxiu = 'doc_' . $candidat_id . '_' . $oferta_id . '_' . $idx . '_' . time() . '.pdf';
+                            $ruta_fisica = $carpeta_fisica . $nom_arxiu;
+                            $ruta_web = $carpeta_web . $nom_arxiu;
 
-                        if (move_uploaded_file($_FILES['cv']['tmp_name'], $ruta_fisica)) {
-                            $ruta_final_web = $ruta_web;
+                            if (move_uploaded_file($tmp_name, $ruta_fisica)) {
+                                $ruta_doc_web = $ruta_web;
 
-                            if (isset($_POST['desar_al_perfil'])) {
-                                $titol_nou = pathinfo($_FILES['cv']['name'], PATHINFO_FILENAME);
-                                $pdo->prepare("INSERT INTO candidat_documents (candidat_id, titol, ruta) VALUES (?, ?, ?)")
-                                    ->execute([$candidat_id, $titol_nou, $ruta_web]);
+                                if (isset($_POST['desar_al_perfil'][$idx])) {
+                                    $titol_nou = pathinfo($nom_original, PATHINFO_FILENAME);
+                                    $pdo->prepare("INSERT INTO candidat_documents (candidat_id, titol, ruta) VALUES (?, ?, ?)")
+                                        ->execute([$candidat_id, $titol_nou, $ruta_web]);
+                                }
+                            } else {
+                                $error_validacio = "Error al guardar el document a la carpeta uploads.";
+                                break;
                             }
                         } else {
-                            $missatge = "Error al guardar l'arxiu a la carpeta uploads.";
+                            $error_validacio = "El document de «" . $text_pregunta . "» ha de ser obligatòriament en format PDF.";
+                            break;
                         }
                     } else {
-                        $missatge = "El CV ha de ser obligatòriament en format PDF.";
+                        $error_validacio = "Si us plau, adjunta el document PDF requerit a: «" . $text_pregunta . "».";
+                        break;
                     }
-                } else {
-                    $missatge = "Si us plau, adjunta el teu CV en PDF.";
                 }
+
+                if ($ruta_primer_doc === null && $ruta_doc_web !== '') {
+                    $ruta_primer_doc = $ruta_doc_web;
+                }
+
+                $respostes_arr[] = [
+                    'pregunta' => $text_pregunta,
+                    'tipus' => 'file',
+                    'resposta' => $ruta_doc_web
+                ];
+            } else {
+                $resp = trim($_POST['respostes'][$idx] ?? '');
+                if ($resp === '') {
+                    $error_validacio = "Si us plau, respon totes les preguntes de l'oferta.";
+                    break;
+                }
+                $respostes_arr[] = [
+                    'pregunta' => $text_pregunta,
+                    'tipus' => $tipus,
+                    'resposta' => $resp
+                ];
             }
+        }
 
-            // Si tenim un CV vàlid, registrem la candidatura
-            if ($ruta_final_web !== '' && $missatge === '') {
-                try {
-                    $stmt = $pdo->prepare("INSERT INTO candidatures (oferta_id, candidat_id, cv_ruta, respostes) VALUES (?, ?, ?, ?)");
-                    $stmt->execute([$oferta_id, $candidat_id, $ruta_final_web, $respostes_json]);
+        if ($error_validacio !== '') {
+            $missatge = $error_validacio;
+        } else {
+            $respostes_json = !empty($respostes_arr) ? json_encode($respostes_arr, JSON_UNESCAPED_UNICODE) : null;
 
-                    $nom_candidat = $_SESSION['nom'];
-                    $titol_notif = "Nova candidatura: " . $oferta['titol'];
-                    $text_notif = $nom_candidat . " s'ha inscrit a la teva oferta.";
-                    $enllac_notif = "veure_perfil.php?id=" . $candidat_id;
+            try {
+                $stmt = $pdo->prepare("INSERT INTO candidatures (oferta_id, candidat_id, cv_ruta, respostes) VALUES (?, ?, ?, ?)");
+                $stmt->execute([$oferta_id, $candidat_id, $ruta_primer_doc, $respostes_json]);
 
-                    $stmtNotif = $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)");
-                    $stmtNotif->execute([$oferta['empresa_id'], $titol_notif, $text_notif, $enllac_notif]);
+                $nom_candidat = $_SESSION['nom'];
+                $titol_notif = "Nova candidatura: " . $oferta['titol'];
+                $text_notif = $nom_candidat . " s'ha inscrit a la teva oferta.";
+                $enllac_notif = "veure_perfil.php?id=" . $candidat_id;
 
-                    $missatge = "T'has inscrit correctament a l'oferta!";
-                } catch (PDOException $e) {
-                    $missatge = "Ja estàs inscrit en aquesta oferta.";
-                }
+                $stmtNotif = $pdo->prepare("INSERT INTO notificacions (usuari_id, titol, missatge, enllac) VALUES (?, ?, ?, ?)");
+                $stmtNotif->execute([$oferta['empresa_id'], $titol_notif, $text_notif, $enllac_notif]);
+
+                $missatge = "T'has inscrit correctament a l'oferta!";
+            } catch (PDOException $e) {
+                $missatge = "Ja estàs inscrit en aquesta oferta.";
             }
         }
     }
@@ -214,10 +242,10 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                     <p class="subtitle" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <strong>
                             <a href="/zona_empresa/perfil_empresa.php?id=<?= (int)$oferta['empresa_id'] ?>"
-                            onclick="event.stopPropagation();"
-                            style="color: inherit; font-weight: 700; text-decoration: none;"
-                            onmouseover="this.style.textDecoration='underline'"
-                            onmouseout="this.style.textDecoration='none'">
+                                onclick="event.stopPropagation();"
+                                style="color: inherit; font-weight: 700; text-decoration: none;"
+                                onmouseover="this.style.textDecoration='underline'"
+                                onmouseout="this.style.textDecoration='none'">
                                 <?= htmlspecialchars($oferta['empresa_nom']) ?>
                             </a>
                         </strong>
@@ -300,85 +328,84 @@ if (isset($_SESSION['usuari_id']) && $_SESSION['rol'] === 'candidat') {
                         <h3>Inscriu-te a aquesta oferta</h3>
                         <form method="POST" enctype="multipart/form-data" style="margin-top: 12px;">
 
-                            <!-- Preguntes de l'empresa -->
+                            <!-- Preguntes de l'empresa (incloent documents PDF si s'han afegit com a pregunta) -->
                             <?php if (!empty($preguntes)): ?>
                                 <?php foreach ($preguntes as $idx => $p): ?>
-                                    <label style="font-size: 0.92rem; font-weight: 500; display: block; margin-bottom: 6px;">
-                                        <?= htmlspecialchars($p['text']) ?> *
-                                    </label>
-                                    <input type="<?= $p['tipus'] === 'number' ? 'number' : 'text' ?>" name="respostes[<?= $idx ?>]"
-                                        placeholder="<?= $p['tipus'] === 'number' ? 'Introdueix un número' : 'La teva resposta' ?>"
-                                        required>
+                                    <?php $tipus_p = $p['tipus'] ?? 'text'; ?>
+
+                                    <?php if ($tipus_p === 'file'): ?>
+                                        <div style="margin-bottom: 18px; padding: 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;">
+                                            <label style="font-size: 0.92rem; font-weight: 600; display: block; margin-bottom: 8px;">
+                                                <?= htmlspecialchars($p['text']) ?> (PDF) *
+                                            </label>
+
+                                            <?php if (!empty($docs_perfil)): ?>
+                                                <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;">
+                                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem;">
+                                                        <input type="radio" name="origen_doc[<?= $idx ?>]" value="perfil" checked style="width: auto; margin: 0;"
+                                                            onchange="canviarOrigenDoc(<?= $idx ?>)">
+                                                        Arxius desats al meu perfil
+                                                    </label>
+                                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem;">
+                                                        <input type="radio" name="origen_doc[<?= $idx ?>]" value="dispositiu" style="width: auto; margin: 0;"
+                                                            onchange="canviarOrigenDoc(<?= $idx ?>)">
+                                                        Pujar des del dispositiu
+                                                    </label>
+                                                </div>
+
+                                                <div id="bloc-doc-perfil-<?= $idx ?>">
+                                                    <select name="doc_perfil_id[<?= $idx ?>]" id="select-doc-perfil-<?= $idx ?>" style="margin-bottom: 0;">
+                                                        <?php foreach ($docs_perfil as $d): ?>
+                                                            <option value="<?= (int)$d['id'] ?>"><?= htmlspecialchars($d['titol']) ?>.pdf</option>
+                                                        <?php endforeach; ?>
+                                                    </select>
+                                                </div>
+
+                                                <div id="bloc-doc-dispositiu-<?= $idx ?>" style="display: none;">
+                                                    <input type="file" name="respostes_file[<?= $idx ?>]" id="input-doc-file-<?= $idx ?>" accept=".pdf">
+                                                    <label style="display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); cursor: pointer;">
+                                                        <input type="checkbox" name="desar_al_perfil[<?= $idx ?>]" value="1" style="width: auto; margin: 0;">
+                                                        Desar aquest document també al meu perfil
+                                                    </label>
+                                                </div>
+                                            <?php else: ?>
+                                                <input type="hidden" name="origen_doc[<?= $idx ?>]" value="dispositiu">
+                                                <input type="file" name="respostes_file[<?= $idx ?>]" accept=".pdf" required>
+                                                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); cursor: pointer;">
+                                                    <input type="checkbox" name="desar_al_perfil[<?= $idx ?>]" value="1" style="width: auto; margin: 0;">
+                                                    Desar aquest document al meu perfil per a properes ofertes
+                                                </label>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <label style="font-size: 0.92rem; font-weight: 500; display: block; margin-bottom: 6px;">
+                                            <?= htmlspecialchars($p['text']) ?> *
+                                        </label>
+                                        <input type="<?= $tipus_p === 'number' ? 'number' : 'text' ?>" name="respostes[<?= $idx ?>]"
+                                            placeholder="<?= $tipus_p === 'number' ? 'Introdueix un número' : 'La teva resposta' ?>"
+                                            required>
+                                    <?php endif; ?>
                                 <?php endforeach; ?>
-                            <?php endif; ?>
-
-                            <!-- Selecció d'origen del CV -->
-                            <label style="font-size: 0.92rem; font-weight: 600; display: block; margin-bottom: 8px;">
-                                Currículum (PDF) *
-                            </label>
-
-                            <?php if (!empty($docs_perfil)): ?>
-                                <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;">
-                                    <label
-                                        style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.92rem;">
-                                        <input type="radio" name="origen_cv" value="perfil" checked style="width: auto; margin: 0;"
-                                            onchange="canviarOrigenCV()">
-                                        Arxius desats al meu perfil
-                                    </label>
-                                    <label
-                                        style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.92rem;">
-                                        <input type="radio" name="origen_cv" value="dispositiu" style="width: auto; margin: 0;"
-                                            onchange="canviarOrigenCV()">
-                                        Pujar des del dispositiu
-                                    </label>
-                                </div>
-
-                                <!-- Selector d'arxius desats -->
-                                <div id="bloc-cv-perfil" style="margin-bottom: 14px;">
-                                    <select name="document_perfil_id" id="select-doc-perfil" required>
-                                        <?php foreach ($docs_perfil as $d): ?>
-                                            <option value="<?= $d['id'] ?>"><?= htmlspecialchars($d['titol']) ?>.pdf</option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-
-                                <!-- Input pujar des del dispositiu -->
-                                <div id="bloc-cv-dispositiu" style="display: none; margin-bottom: 14px;">
-                                    <input type="file" name="cv" id="input-cv-file" accept=".pdf">
-                                    <label
-                                        style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--muted); cursor: pointer;">
-                                        <input type="checkbox" name="desar_al_perfil" value="1" style="width: auto; margin: 0;">
-                                        Desar aquest CV també al meu perfil
-                                    </label>
-                                </div>
-                            <?php else: ?>
-                                <input type="hidden" name="origen_cv" value="dispositiu">
-                                <input type="file" name="cv" accept=".pdf" required>
-                                <label
-                                    style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; cursor: pointer;">
-                                    <input type="checkbox" name="desar_al_perfil" value="1" style="width: auto; margin: 0;">
-                                    Desar aquest CV al meu perfil per a properes ofertes
-                                </label>
                             <?php endif; ?>
 
                             <button type="submit" name="inscriure">Enviar candidatura</button>
                         </form>
 
                         <script>
-                            function canviarOrigenCV() {
-                                const seleccionat = document.querySelector('input[name="origen_cv"]:checked');
+                            function canviarOrigenDoc(idx) {
+                                const seleccionat = document.querySelector(`input[name="origen_doc[${idx}]"]:checked`);
                                 if (!seleccionat) return;
 
                                 const esPerfil = seleccionat.value === 'perfil';
-                                const blocPerfil = document.getElementById('bloc-cv-perfil');
-                                const blocDisp = document.getElementById('bloc-cv-dispositiu');
-                                const selectPerfil = document.getElementById('select-doc-perfil');
-                                const inputFile = document.getElementById('input-cv-file');
+                                const blocPerfil = document.getElementById(`bloc-doc-perfil-${idx}`);
+                                const blocDisp = document.getElementById(`bloc-doc-dispositiu-${idx}`);
+                                const selectPerfil = document.getElementById(`select-doc-perfil-${idx}`);
+                                const inputFile = document.getElementById(`input-doc-file-${idx}`);
 
-                                blocPerfil.style.display = esPerfil ? 'block' : 'none';
-                                blocDisp.style.display = esPerfil ? 'none' : 'block';
-                                selectPerfil.required = esPerfil;
-                                inputFile.required = !esPerfil;
+                                if (blocPerfil) blocPerfil.style.display = esPerfil ? 'block' : 'none';
+                                if (blocDisp) blocDisp.style.display = esPerfil ? 'none' : 'block';
+                                if (selectPerfil) selectPerfil.required = esPerfil;
+                                if (inputFile) inputFile.required = !esPerfil;
                             }
                         </script>
                     <?php endif; ?>
